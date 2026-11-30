@@ -8,7 +8,7 @@ import type {
   LoginType,
   SessionPort,
 } from "@pagopa/io-auth-n-identity-session";
-import {LockedProfilesPort} from "@pagopa/io-session-manager-core";
+import { LockedProfilesPort } from "@pagopa/io-session-manager-core";
 import { err, ok } from "neverthrow";
 
 export type GetSessionStateInput = {
