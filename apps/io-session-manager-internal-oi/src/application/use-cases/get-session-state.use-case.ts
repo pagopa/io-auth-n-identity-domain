@@ -53,7 +53,7 @@ export const makeGetSessionStateUseCase =
     ]);
 
     if (lockResult.isErr()) {
-      const error = new GenericError(`Failed to retrieve user access status`);
+      const error = new GenericError("Failed to retrieve user access status");
       error.cause = lockResult.error;
       return err(error);
     }
