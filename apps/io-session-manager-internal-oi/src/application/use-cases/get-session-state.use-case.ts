@@ -60,7 +60,7 @@ export const makeGetSessionStateUseCase =
 
     if (activeSessionResult.isErr()) {
       if (!(activeSessionResult.error instanceof NotFoundError)) {
-        const error = new GenericError(`Failed to retrieve active session`);
+        const error = new GenericError("Failed to retrieve active session");
         error.cause = activeSessionResult.error;
         return err(error);
       }
