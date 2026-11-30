@@ -8,8 +8,8 @@ import type {
   LoginType,
   SessionPort,
 } from "@pagopa/io-auth-n-identity-session";
+import {LockedProfilesPort} from "@pagopa/io-session-manager-core";
 import { err, ok } from "neverthrow";
-import type { AuthLockPort } from "../../domain/ports/auth-lock.port.js";
 
 export type GetSessionStateInput = {
   fiscalCode: FiscalCode;
@@ -39,8 +39,8 @@ export type GetSessionStateUseCase = UseCase<
 type GetSessionStateDeps = {
   sessionPort: Pick<SessionPort, "findActiveSession">;
   authenticationLockPort: Pick<
-    AuthLockPort,
-    "isUserAuthenticationLocked"
+    LockedProfilesPort,
+    "isLocked"
   >;
 };
 
@@ -49,7 +49,7 @@ export const makeGetSessionStateUseCase =
   async ({ fiscalCode }) => {
     const [activeSessionResult, lockResult] = await Promise.all([
       deps.sessionPort.findActiveSession(fiscalCode),
-      deps.authenticationLockPort.isUserAuthenticationLocked(fiscalCode),
+      deps.authenticationLockPort.isLocked(fiscalCode),
     ]);
 
     if (lockResult.isErr()) {

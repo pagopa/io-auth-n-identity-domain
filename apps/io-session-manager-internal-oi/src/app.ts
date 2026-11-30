@@ -15,10 +15,10 @@ import {
   LollipopRevocationQueueAdapter,
   makeInvalidatePreviousUserStateUseCase,
   TechnicalLockedProfilesDataTableAdapter,
+  LockedProfilesDataTableAdapter,
 } from "@pagopa/io-session-manager-core";
 import fastify, { type FastifyInstance } from "fastify";
 
-import { AuthLockDataTableAdapter } from "./adapters/outbound/auth-lock-data-table.adapter.js";
 import { mountGetSessionStateHandler } from "./adapters/inbound/fastify/get-session-state.handler.js";
 import { mountGetSessionHandler } from "./adapters/inbound/fastify/get-session.handler.js";
 import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check.handler.js";
@@ -211,10 +211,10 @@ const createAdapters = async (
         TechnicalLockedProfilesDataTableAdapter.schema,
       ),
     );
-  const authenticationLockAdapter = new AuthLockDataTableAdapter(
+  const authenticationLockAdapter = new LockedProfilesDataTableAdapter(
     new TableClientWrapper(
       clients.authenticationLockTableClient,
-      AuthLockDataTableAdapter.schema,
+      LockedProfilesDataTableAdapter.schema,
     ),
   );
 

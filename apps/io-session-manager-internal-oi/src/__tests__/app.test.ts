@@ -13,12 +13,11 @@ import type { FastifyInstance } from "fastify";
 import {
   AuthEventServiceBusAdapter,
   LollipopRevocationQueueAdapter,
+  LockedProfilesDataTableAdapter,
   TechnicalLockedProfilesDataTableAdapter,
 } from "@pagopa/io-session-manager-core";
 import { err, ok } from "neverthrow";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { AuthLockDataTableAdapter } from "../adapters/outbound/auth-lock-data-table.adapter.js";
 
 import { mountHealthCheckHandler } from "../adapters/inbound/fastify/health-check.handler.js";
 import { createApp } from "../app.js";
@@ -80,8 +79,8 @@ beforeEach(() => {
     err(new NotFoundError("ActiveSession", "ActiveSession not found")),
   );
   vi.spyOn(
-    AuthLockDataTableAdapter.prototype,
-    "isUserAuthenticationLocked",
+    LockedProfilesDataTableAdapter.prototype,
+    "isLocked",
   ).mockResolvedValue(ok(false));
 });
 
@@ -107,7 +106,7 @@ describe("createApp", () => {
     "mounts readiness checking outbound adapters ($statusCode)",
     async ({ queueResult, statusCode }) => {
       for (const adapter of [
-        AuthLockDataTableAdapter,
+        LockedProfilesDataTableAdapter,
         TechnicalLockedProfilesDataTableAdapter,
         AuthEventServiceBusAdapter,
         SessionCosmosAdapter,
@@ -211,7 +210,7 @@ describe("createApp", () => {
       }),
     );
     vi.mocked(
-      AuthLockDataTableAdapter.prototype.isUserAuthenticationLocked,
+      LockedProfilesDataTableAdapter.prototype.isLocked,
     ).mockResolvedValue(ok(true));
     const { server } = await createTestApp();
     try {
