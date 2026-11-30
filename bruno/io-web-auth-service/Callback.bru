@@ -11,8 +11,8 @@ get {
 }
 
 params:query {
-  state: 
-  code: 
+  state:
+  code:
 }
 
 script:pre-request {
@@ -21,17 +21,17 @@ script:pre-request {
 
 script:post-response {
   const location=res.headers["location"]
-  
+
   if (!location || location.length == 0){
     throw new Error("Expected a location")
   }
-  
-  const sessionToken=location.replace(/^.*\#token\=/,"")
-  
+
+  const sessionToken = location.match(/#token=([^&]*)/)?.[1] ?? ""
+
   if (sessionToken.length == 0){
     throw new Error("Expected a token")
   }
-  
+
   bru.setEnvVar("IO_WEB_AUTH_SERVICE_TOKEN", sessionToken)
 }
 
