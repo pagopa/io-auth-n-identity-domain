@@ -3,6 +3,29 @@ locals {
   auth_ca_image = "ghcr.io/pagopa/io-web-auth-service"
   fe_domain     = "https://account.ioapp.it"
 
+  apim_pool_name = "ioweb-auth-service-pool"
+
+  # Add an entry here to increase backends inside the pool
+  ioweb_auth_service_urls = ["https://${module.auth_service_ca.url}"]
+
+  apim_base_policy_pool = <<XML
+  <policies>
+      <inbound>
+          <base />
+          <set-backend-service id="apim-pool-ioweb-auth-service" backend-id="${local.apim_pool_name}" />
+      </inbound>
+      <backend>
+          <base />
+      </backend>
+      <outbound>
+          <base />
+      </outbound>
+      <on-error>
+          <base />
+      </on-error>
+  </policies>
+  XML
+
   listen_port = 8080
 
   environment_variables = [
