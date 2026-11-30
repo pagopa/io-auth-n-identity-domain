@@ -58,6 +58,8 @@ export const makeGetSessionStateUseCase =
       return err(error);
     }
 
+    const accessEnabled = !lockResult.value
+
     if (activeSessionResult.isErr()) {
       if (!(activeSessionResult.error instanceof NotFoundError)) {
         const error = new GenericError("Failed to retrieve active session");
@@ -66,7 +68,7 @@ export const makeGetSessionStateUseCase =
       }
 
       return ok({
-        access_enabled: !lockResult.value,
+        access_enabled: accessEnabled,
         session_info: { active: false },
       });
     }
@@ -74,13 +76,13 @@ export const makeGetSessionStateUseCase =
     const activeSession = activeSessionResult.value;
     if (activeSession.expirationDate.getTime() <= Date.now()) {
       return ok({
-        access_enabled: !lockResult.value,
+        access_enabled: accessEnabled,
         session_info: { active: false },
       });
     }
 
     return ok({
-      access_enabled: !lockResult.value,
+      access_enabled: accessEnabled,
       session_info: {
         active: true,
         expiration_date: activeSession.expirationDate.toISOString(),
