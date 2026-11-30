@@ -11,7 +11,7 @@ import {
 } from "./cosmos.vo.js";
 import {
   LockedProfilesDevelopmentConfigSchema,
-  LockedProfilesProductionConfigSchema,
+  LockedProfilesProductionConfigSchema
 } from "./locked-profiles.vo.js";
 import {
   LollipopActivationCosmosProductionConfigSchema,
@@ -55,6 +55,7 @@ export const ProductionConfigSchema = z.object({
   ...PushNotificationsQueueProductionConfigSchema.shape,
   ...SessionCosmosProductionConfigSchema.shape,
   ...TechnicalLockedProfilesProductionConfigSchema.shape,
+  ...LockedProfilesProductionConfigSchema.shape,
 });
 
 export type ProductionConfig = z.infer<typeof ProductionConfigSchema>;
@@ -70,6 +71,7 @@ export const DevelopmentConfigSchema = z.object({
   ...PushNotificationsQueueDevelopmentConfigSchema.shape,
   ...SessionCosmosDevelopmentConfigSchema.shape,
   ...TechnicalLockedProfilesDevelopmentConfigSchema.shape,
+  ...LockedProfilesDevelopmentConfigSchema.shape,
 });
 
 export type DevelopmentConfig = z.infer<typeof DevelopmentConfigSchema>;

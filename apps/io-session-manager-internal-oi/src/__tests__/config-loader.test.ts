@@ -21,6 +21,7 @@ const sharedEnvironment = {
   LOCKED_PROFILES_TABLE_NAME: "locked-profiles",
   PUSH_NOTIFICATIONS_QUEUE_NAME: "push-notifications",
   TECHNICAL_LOCKED_PROFILES_TABLE_NAME: "technical-locked-profiles",
+  LOCKED_PROFILES_TABLE_NAME: "authentication-lock",
 };
 
 const baseEnvironment = {
@@ -36,6 +37,8 @@ const baseEnvironment = {
   PUSH_NOTIFICATIONS_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true",
   TECHNICAL_LOCKED_PROFILES_STORAGE_CONNECTION_STRING:
     "UseDevelopmentStorage=true",
+  LOCKED_PROFILES_STORAGE_CONNECTION_STRING:
+    "UseDevelopmentStorage=true",
 };
 
 const productionEnvironment = {
@@ -48,6 +51,7 @@ const productionEnvironment = {
   LOCKED_PROFILES_STORAGE_ACCOUNT_URI: "https://storage.example.com",
   PUSH_NOTIFICATIONS_QUEUE_STORAGE_URI: "https://storage.example.com",
   TECHNICAL_LOCKED_PROFILES_STORAGE_ACCOUNT_URI: "https://storage.example.com",
+  LOCKED_PROFILES_STORAGE_ACCOUNT_URI: "https://storage.example.com",
 };
 
 describe("createConfigLoader", () => {

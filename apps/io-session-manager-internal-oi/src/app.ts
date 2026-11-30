@@ -21,12 +21,14 @@ import {
 } from "@pagopa/io-session-manager-core";
 import fastify, { type FastifyInstance } from "fastify";
 
+import { mountGetSessionStateHandler } from "./adapters/inbound/fastify/get-session-state.handler.js";
 import { mountGetSessionHandler } from "./adapters/inbound/fastify/get-session.handler.js";
 import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check.handler.js";
 import { mountLockUserSessionHandler } from "./adapters/inbound/fastify/lock-user-session.handler.js";
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
+import { makeGetSessionStateUseCase } from "./application/use-cases/get-session-state.use-case.js";
 import { makeGetSessionUseCase } from "./application/use-cases/get-session.use-case.js";
 import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-case.js";
 import { makeInvalidateSessionTokenCacheUseCase } from "./application/use-cases/invalidate-session-token-cache.js";
@@ -125,19 +127,6 @@ const createClients = (
           config.LOLLIPOP_REVOCATION_QUEUE_STORAGE_CONNECTION_STRING,
         );
 
-  const lockedProfilesTableClient =
-    config.NODE_ENV === "production"
-      ? new TableClient(
-          config.LOCKED_PROFILES_STORAGE_ACCOUNT_URI,
-          config.LOCKED_PROFILES_TABLE_NAME,
-          AzureCredential.getInstance(),
-        )
-      : TableClient.fromConnectionString(
-          config.LOCKED_PROFILES_STORAGE_CONNECTION_STRING,
-          config.LOCKED_PROFILES_TABLE_NAME,
-          { allowInsecureConnection: config.NODE_ENV === "development" },
-        );
-
   const pushNotificationsQueueServiceClient =
     config.NODE_ENV === "production"
       ? new QueueServiceClient(
@@ -161,6 +150,19 @@ const createClients = (
           { allowInsecureConnection: config.NODE_ENV === "development" },
         );
 
+  const lockedProfilesTableClient =
+    config.NODE_ENV === "production"
+      ? new TableClient(
+          config.LOCKED_PROFILES_STORAGE_ACCOUNT_URI,
+          config.LOCKED_PROFILES_TABLE_NAME,
+          AzureCredential.getInstance(),
+        )
+      : TableClient.fromConnectionString(
+          config.LOCKED_PROFILES_STORAGE_CONNECTION_STRING,
+          config.LOCKED_PROFILES_TABLE_NAME,
+          { allowInsecureConnection: config.NODE_ENV === "development" },
+        );
+
   const serviceBusClient =
     config.NODE_ENV === "production"
       ? new ServiceBusClient(
@@ -171,9 +173,9 @@ const createClients = (
   registerCleanup("Service Bus client", () => serviceBusClient.close());
 
   return {
+    lockedProfilesTableClient,
     cosmosClient,
     lollipopRevocationQueueServiceClient,
-    lockedProfilesTableClient,
     pushNotificationsQueueServiceClient,
     technicalLockedProfilesTableClient,
     serviceBusClient,
@@ -221,13 +223,6 @@ const createAdapters = (
     config.COSMOSDB_ACTIVE_SESSION_CONTAINER_NAME,
   );
 
-  const lockedProfilesAdapter = new LockedProfilesDataTableAdapter(
-    new TableClientWrapper(
-      clients.lockedProfilesTableClient,
-      LockedProfilesDataTableAdapter.schema,
-    ),
-  );
-
   const notificationStorageQueueAdapter = new NotificationStorageQueueAdapter(
     clients.pushNotificationsQueueServiceClient.getQueueClient(
       config.PUSH_NOTIFICATIONS_QUEUE_NAME,
@@ -241,10 +236,16 @@ const createAdapters = (
         TechnicalLockedProfilesDataTableAdapter.schema,
       ),
     );
+  const lockedProfilesAdapter = new LockedProfilesDataTableAdapter(
+    new TableClientWrapper(
+      clients.lockedProfilesTableClient,
+      LockedProfilesDataTableAdapter.schema,
+    ),
+  );
 
   return {
-    authEventServiceBusAdapter,
     lockedProfilesAdapter,
+    authEventServiceBusAdapter,
     lollipopActivationCosmosAdapter,
     lollipopRevocationQueueAdapter,
     notificationStorageQueueAdapter,
@@ -306,7 +307,13 @@ const createUseCases = (
       adapters.technicalLockedProfilesAdapter,
     );
 
-  const getSessionUseCase = makeGetSessionUseCase(adapters.sessionCosmosAdapter);
+  const getSessionUseCase = makeGetSessionUseCase(
+    adapters.sessionCosmosAdapter,
+  );
+  const getSessionStateUseCase = makeGetSessionStateUseCase({
+    sessionPort: adapters.sessionCosmosAdapter,
+    lockedProfilesPort: adapters.lockedProfilesAdapter,
+  });
 
   return {
     lockUserSessionUseCase,
@@ -314,6 +321,7 @@ const createUseCases = (
     technicalLockUserSessionUseCase,
     technicalUnlockUserSessionUseCase,
     getSessionUseCase,
+    getSessionStateUseCase,
   };
 };
 
@@ -366,6 +374,7 @@ const mountRoutes = ({
   );
 
   mountGetSessionHandler(server, useCases.getSessionUseCase);
+  mountGetSessionStateHandler(server, useCases.getSessionStateUseCase);
 };
 
 export const createApp = async (
