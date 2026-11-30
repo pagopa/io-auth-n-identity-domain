@@ -30,7 +30,7 @@ const createUseCase = (
 ) =>
   makeGetSessionStateUseCase({
     sessionPort: { findActiveSession },
-    authenticationLockPort: { isLocked },
+    lockedProfilesPort: { isLocked },
   });
 
 afterEach(() => {

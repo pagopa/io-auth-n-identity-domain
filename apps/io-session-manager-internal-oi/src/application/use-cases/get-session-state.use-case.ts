@@ -38,7 +38,7 @@ export type GetSessionStateUseCase = UseCase<
 
 type GetSessionStateDeps = {
   sessionPort: Pick<SessionPort, "findActiveSession">;
-  authenticationLockPort: Pick<
+  lockedProfilesPort: Pick<
     LockedProfilesPort,
     "isLocked"
   >;
@@ -49,7 +49,7 @@ export const makeGetSessionStateUseCase =
   async ({ fiscalCode }) => {
     const [activeSessionResult, lockResult] = await Promise.all([
       deps.sessionPort.findActiveSession(fiscalCode),
-      deps.authenticationLockPort.isLocked(fiscalCode),
+      deps.lockedProfilesPort.isLocked(fiscalCode),
     ]);
 
     if (lockResult.isErr()) {

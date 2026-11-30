@@ -264,7 +264,7 @@ const createUseCases = (
   );
   const getSessionStateUseCase = makeGetSessionStateUseCase({
     sessionPort: adapters.sessionCosmosAdapter,
-    authenticationLockPort: adapters.lockedProfilesAdapter,
+    lockedProfilesPort: adapters.lockedProfilesAdapter,
   });
 
   return {
