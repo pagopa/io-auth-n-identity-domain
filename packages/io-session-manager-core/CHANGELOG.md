@@ -1,5 +1,16 @@
 # @pagopa/io-session-manager-core
 
+## 0.6.0
+
+### Minor Changes
+
+- 34114ab: Add `lock` and `unlock` methods to `LockedProfilesPort` and its adapter `LockedProfilesDataTableAdapter`
+
+### Patch Changes
+
+- Updated dependencies [34114ab]
+  - @pagopa/azure-sdk@0.4.0
+
 ## 0.5.0
 
 ### Minor Changes

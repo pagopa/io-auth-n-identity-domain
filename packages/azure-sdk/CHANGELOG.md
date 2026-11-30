@@ -1,5 +1,11 @@
 # @pagopa/azure-sdk
 
+## 0.4.0
+
+### Minor Changes
+
+- 34114ab: Add `lock` and `unlock` methods to `LockedProfilesPort` and its adapter `LockedProfilesDataTableAdapter`
+
 ## 0.3.0
 
 ### Minor Changes

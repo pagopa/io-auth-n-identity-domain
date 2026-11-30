@@ -1,5 +1,13 @@
 # io-session-manager-oi
 
+## 0.41.5
+
+### Patch Changes
+
+- Updated dependencies [34114ab]
+  - @pagopa/io-session-manager-core@0.6.0
+  - @pagopa/azure-sdk@0.4.0
+
 ## 0.41.4
 
 ### Patch Changes
