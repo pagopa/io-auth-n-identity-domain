@@ -6,13 +6,13 @@ import {
 import {
   SessionIdSchema,
   type SessionPort,
+  type LoginType,
 } from "@pagopa/io-auth-n-identity-session";
 import type { LockedProfilesPort } from "@pagopa/io-session-manager-core";
 import { err, ok } from "neverthrow";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { makeGetSessionStateUseCase } from "../get-session-state.use-case.js";
-import { LoginType } from "../../../../../../packages/io-auth-n-identity-session/src/index.js";
 
 const fiscalCode = FiscalCodeSchema.parse("ISPXNB32R82Y766D");
 
@@ -77,9 +77,7 @@ describe("makeGetSessionStateUseCase", () => {
         .mockResolvedValue(
           err(new NotFoundError("ActiveSession", "ActiveSession not found")),
         ),
-      vi
-        .fn<LockedProfilesPort["isLocked"]>()
-        .mockResolvedValue(ok(false)),
+      vi.fn<LockedProfilesPort["isLocked"]>().mockResolvedValue(ok(false)),
     )({ fiscalCode });
 
     expect(result).toEqual(
@@ -98,9 +96,7 @@ describe("makeGetSessionStateUseCase", () => {
         .mockResolvedValue(
           ok(activeSession("LEGACY", new Date("2025-01-01T23:59:59.999Z"))),
         ),
-      vi
-        .fn<LockedProfilesPort["isLocked"]>()
-        .mockResolvedValue(ok(false)),
+      vi.fn<LockedProfilesPort["isLocked"]>().mockResolvedValue(ok(false)),
     )({ fiscalCode });
 
     expect(result).toEqual(
@@ -140,9 +136,7 @@ describe("makeGetSessionStateUseCase", () => {
       vi
         .fn<SessionPort["findActiveSession"]>()
         .mockResolvedValue(err(storageError)),
-      vi
-        .fn<LockedProfilesPort["isLocked"]>()
-        .mockResolvedValue(ok(false)),
+      vi.fn<LockedProfilesPort["isLocked"]>().mockResolvedValue(ok(false)),
     )({ fiscalCode });
 
     expect(result.isErr()).toBe(true);
