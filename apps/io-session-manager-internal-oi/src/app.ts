@@ -132,7 +132,7 @@ const createClients = (
           { allowInsecureConnection: config.NODE_ENV === "development" },
         );
 
-  const authenticationLockTableClient =
+  const lockedProfilesTableClient =
     config.NODE_ENV === "production"
       ? new TableClient(
           config.LOCKED_PROFILES_STORAGE_ACCOUNT_URI,
@@ -155,7 +155,7 @@ const createClients = (
   registerCleanup("Service Bus client", () => serviceBusClient.close());
 
   return {
-    authenticationLockTableClient,
+    lockedProfilesTableClient,
     cosmosClient,
     lollipopRevocationQueueServiceClient,
     technicalLockedProfilesTableClient,
@@ -211,15 +211,15 @@ const createAdapters = async (
         TechnicalLockedProfilesDataTableAdapter.schema,
       ),
     );
-  const authenticationLockAdapter = new LockedProfilesDataTableAdapter(
+  const lockedProfilesAdapter = new LockedProfilesDataTableAdapter(
     new TableClientWrapper(
-      clients.authenticationLockTableClient,
+      clients.lockedProfilesTableClient,
       LockedProfilesDataTableAdapter.schema,
     ),
   );
 
   return {
-    authenticationLockAdapter,
+    lockedProfilesAdapter,
     authEventServiceBusAdapter,
     lollipopActivationCosmosAdapter,
     lollipopRevocationQueueAdapter,
@@ -264,7 +264,7 @@ const createUseCases = (
   );
   const getSessionStateUseCase = makeGetSessionStateUseCase({
     sessionPort: adapters.sessionCosmosAdapter,
-    authenticationLockPort: adapters.authenticationLockAdapter,
+    authenticationLockPort: adapters.lockedProfilesAdapter,
   });
 
   return {
@@ -289,7 +289,7 @@ const mountHealthChecks = (
     getHealthCheckUseCase(
       packageInfo,
       [
-        adapters.authenticationLockAdapter,
+        adapters.lockedProfilesAdapter,
         adapters.technicalLockedProfilesAdapter,
         adapters.authEventServiceBusAdapter,
         adapters.sessionCosmosAdapter,
