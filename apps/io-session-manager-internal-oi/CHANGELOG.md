@@ -1,5 +1,11 @@
 # io-session-manager-internal-oi
 
+## 0.4.0
+
+### Minor Changes
+
+- 2804110: Implement getSessionState
+
 ## 0.3.2
 
 ### Patch Changes
