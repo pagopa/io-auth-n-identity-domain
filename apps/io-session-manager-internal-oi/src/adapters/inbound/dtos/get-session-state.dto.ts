@@ -7,18 +7,14 @@ export const GetSessionStateInputDTO = z.object({
 });
 
 const SessionInfoDTO = z.discriminatedUnion("active", [
-  z
-    .object({
-      active: z.literal(false),
-    })
-    .strict(),
-  z
-    .object({
-      active: z.literal(true),
-      expiration_date: z.iso.datetime(),
-      type: LoginTypeSchema,
-    })
-    .strict(),
+  z.object({
+    active: z.literal(false),
+  }),
+  z.object({
+    active: z.literal(true),
+    expiration_date: z.iso.datetime(),
+    type: LoginTypeSchema,
+  }),
 ]);
 
 export const GetSessionStateOutputDTO = z
@@ -26,7 +22,6 @@ export const GetSessionStateOutputDTO = z
     access_enabled: z.boolean(),
     session_info: SessionInfoDTO,
   })
-  .strict()
   .meta({
     description: "The user's access status and active session information.",
   });

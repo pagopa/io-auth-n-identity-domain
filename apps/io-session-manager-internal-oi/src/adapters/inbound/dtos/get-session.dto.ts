@@ -9,7 +9,6 @@ export const GetSessionOutputDTO = z
   .object({
     active: z.boolean(),
   })
-  .strict()
   .meta({
     description: "Boolean indicating whether the user has an active session.",
   });
