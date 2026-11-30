@@ -19,9 +19,11 @@ const TABLE_NAME = "lockedprofile01";
 const ROW_KEY = "123456789";
 
 const listEntitiesMock = vi.fn();
+const patchEntityMock = vi.fn();
 const patchEntitiesMock = vi.fn();
 const wrapperStub = {
   listEntities: listEntitiesMock,
+  patchEntity: patchEntityMock,
   patchEntitiesTransactionally: patchEntitiesMock,
 } as unknown as TableClientWrapper<
   typeof LockedProfilesDataTableAdapter.schema
@@ -139,6 +141,7 @@ describe("LockedProfilesDataTableAdapter#unlock", () => {
     const result = await adapter.unlock(FISCAL_CODE, ROW_KEY);
 
     expect(result).toEqual(ok(undefined));
+    expect(patchEntityMock).not.toHaveBeenCalled();
     expect(patchEntitiesMock).not.toHaveBeenCalled();
   });
 
@@ -148,6 +151,7 @@ describe("LockedProfilesDataTableAdapter#unlock", () => {
     const result = await adapter.unlock(FISCAL_CODE);
 
     expect(result).toEqual(ok(undefined));
+    expect(patchEntityMock).not.toHaveBeenCalled();
     expect(patchEntitiesMock).not.toHaveBeenCalled();
   });
 
@@ -194,14 +198,17 @@ describe("LockedProfilesDataTableAdapter#unlock", () => {
         okEntity({ rowKey: OTHER_ROW_KEY }),
       ]),
     );
-    patchEntitiesMock.mockResolvedValue(ok(undefined));
+    patchEntityMock.mockResolvedValue(ok(undefined));
 
     const result = await adapter.unlock(FISCAL_CODE, ROW_KEY);
 
     expect(result).toEqual(ok(undefined));
-    expect(patchEntitiesMock).toHaveBeenCalledExactlyOnceWith([
-      { partitionKey: FISCAL_CODE, rowKey: ROW_KEY, Released: true },
-    ]);
+    expect(patchEntityMock).toHaveBeenCalledExactlyOnceWith({
+      partitionKey: FISCAL_CODE,
+      rowKey: ROW_KEY,
+      Released: true,
+    });
+    expect(patchEntitiesMock).not.toHaveBeenCalled();
   });
 
   it("returns ForbiddenError and writes nothing when the code matches no open lock", async () => {
@@ -213,6 +220,7 @@ describe("LockedProfilesDataTableAdapter#unlock", () => {
 
     expect(result.isErr()).toBe(true);
     expect(result._unsafeUnwrapErr()).toBeInstanceOf(ForbiddenError);
+    expect(patchEntityMock).not.toHaveBeenCalled();
     expect(patchEntitiesMock).not.toHaveBeenCalled();
   });
 
@@ -231,11 +239,17 @@ describe("LockedProfilesDataTableAdapter#unlock", () => {
     listEntitiesMock.mockReturnValue(
       asyncIterableOf([okEntity({ rowKey: ROW_KEY })]),
     );
-    patchEntitiesMock.mockResolvedValue(err(patchError));
+    patchEntityMock.mockResolvedValue(err(patchError));
 
     const result = await adapter.unlock(FISCAL_CODE, ROW_KEY);
 
     expect(result).toEqual(err(patchError));
+    expect(patchEntityMock).toHaveBeenCalledExactlyOnceWith({
+      partitionKey: FISCAL_CODE,
+      rowKey: ROW_KEY,
+      Released: true,
+    });
+    expect(patchEntitiesMock).not.toHaveBeenCalled();
   });
 });
 

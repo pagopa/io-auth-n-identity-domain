@@ -124,7 +124,11 @@ export class LockedProfilesDataTableAdapter implements LockedProfilesPort {
     if (!unreleasedLockCodes.includes(unlockCode)) {
       return err(new ForbiddenError());
     }
-    return this.releaseLocks(fiscalCode, [unlockCode]);
+    return this.lockedProfilesTableClientWrapper.patchEntity({
+      partitionKey: fiscalCode,
+      rowKey: unlockCode,
+      Released: true,
+    });
   }
 
   private async getUnreleasedLockCodes(
