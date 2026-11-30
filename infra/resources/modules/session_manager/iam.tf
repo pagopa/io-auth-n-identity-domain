@@ -113,7 +113,7 @@ module "sm_int_iam" {
       resource_group_name  = var.locked_profiles.storage_account.resource_group_name
       table_name           = var.locked_profiles.table_name
       role                 = "reader"
-      description          = "Allow Session Manager Internal Container App to perform lock/unlock operations"
+      description          = "Allow Session Manager Internal Container App to read user-set locks"
   }]
 
   storage_queue = [{
