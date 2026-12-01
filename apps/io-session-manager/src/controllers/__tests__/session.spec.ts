@@ -132,6 +132,7 @@ describe("getSessionState", () => {
       myPortalToken: mockedUser.myportal_token,
       spidLevel: mockedUser.spid_level,
       walletToken: mockedUser.wallet_token,
+      pagopaToken: mockedUser.wallet_token,
       zendeskToken: `${mockedUser.zendesk_token}${zendeskSuffixForCorrectlyRetrievedProfile}`,
       lollipopAssertionRef: anAssertionRef,
       expirationDate: expectedExpirationDateFast,
@@ -166,6 +167,7 @@ describe("getSessionState", () => {
       myPortalToken: mockedUser.myportal_token,
       spidLevel: mockedUser.spid_level,
       walletToken: mockedUser.wallet_token,
+      pagopaToken: mockedUser.wallet_token,
       zendeskToken: `${mockedUser.zendesk_token}${zendeskSuffixForCorrectlyRetrievedProfile}`,
       expirationDate: expectedExpirationDateStandard,
     });
@@ -225,6 +227,7 @@ describe("getSessionState", () => {
       myPortalToken: mockedUser.myportal_token,
       spidLevel: mockedUser.spid_level,
       walletToken: mockedUser.wallet_token,
+      pagopaToken: mockedUser.wallet_token,
       zendeskToken: `${mockedUser.zendesk_token}${zendeskSuffixForCorrectlyRetrievedProfile}`,
       expirationDate: expectedExpirationDateStandard,
     });
@@ -257,6 +260,7 @@ describe("getSessionState", () => {
       myPortalToken: mockedUser.myportal_token,
       spidLevel: mockedUser.spid_level,
       walletToken: mockedUser.wallet_token,
+      pagopaToken: mockedUser.wallet_token,
       zendeskToken: `${mockedUser.zendesk_token}${aZendeskSuffix}`,
       lollipopAssertionRef: anAssertionRef,
       expirationDate: expectedExpirationDateFast,
@@ -288,6 +292,7 @@ describe("getSessionState", () => {
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({
       walletToken: mockedUser.wallet_token,
+      pagopaToken: mockedUser.wallet_token,
       zendeskToken: `${mockedUser.zendesk_token}${zendeskSuffixForCorrectlyRetrievedProfile}`,
     });
   });
@@ -326,6 +331,7 @@ describe("getSessionState", () => {
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({
       walletToken: mockedUser.wallet_token,
+      pagopaToken: mockedUser.wallet_token,
       zendeskToken: `${mockedUser.zendesk_token}${aZendeskSuffix}`,
     });
   });
