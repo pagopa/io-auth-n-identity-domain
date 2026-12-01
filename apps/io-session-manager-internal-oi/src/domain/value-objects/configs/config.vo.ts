@@ -6,6 +6,7 @@ import {
   AuthEventServiceBusDevelopmentConfigSchema,
 } from "./auth-event-service-bus.vo.js";
 import { AuthorizationConfigSchema } from "./authorization.vo.js";
+import { RolloutRedirectSessionManagerConfigSchema } from "./rollout-redirect-session-manager-internal.vo.js";
 import {
   CosmosProductionConfigSchema,
   CosmosDevelopmentConfigSchema,
@@ -43,6 +44,7 @@ const _brands = [NonEmptyStringBrand];
 const CommonConfigShape = {
   ...AuthorizationConfigSchema.shape,
   ...PlatformProxyConfigSchema.shape,
+  ...RolloutRedirectSessionManagerConfigSchema.shape,
   ...ServerConfigSchema.shape,
 };
 

@@ -47,6 +47,10 @@ const config = ConfigSchema.parse({
   NODE_ENV: "development",
   PLATFORM_PROXY_API_URL: "http://localhost:3009",
   PLATFORM_PROXY_API_BASE_PATH: "/api/platform-internal/v1",
+  SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: "http://legacy-session-manager:7071",
+  SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "local-functions-key",
+  SESSION_MANAGER_INTERNAL_OI_FISCAL_CODES_WHITELIST:
+    "ISPXNB32R82Y766D",
   AUTH_SESSIONS_TOPIC_NAME: "auth-sessions",
   SERVICE_BUS_CONNECTION_STRING:
     "Endpoint=sb://localhost/;SharedAccessKeyName=Root;SharedAccessKey=key",
@@ -79,6 +83,7 @@ const authorizationHeaders = { "x-functions-key": "primary-test-key" };
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 beforeEach(() => {
@@ -330,6 +335,8 @@ describe("createApp", () => {
   });
 
   it("returns 400 for an invalid fiscal code", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
     const { server } = await createTestApp();
     try {
       const response = await server.inject({
@@ -339,6 +346,101 @@ describe("createApp", () => {
       });
 
       expect(response.statusCode).toBe(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      await server.close();
+    }
+  });
+
+  it.each([
+    {
+      method: "GET",
+      path: `/api/auth/v2/sessions/AAAAAA00A00A000A`,
+      legacyPath: "/api/v1/sessions/AAAAAA00A00A000A",
+    },
+    {
+      method: "GET",
+      path: `/api/auth/v2/sessions/AAAAAA00A00A000A/state`,
+      legacyPath: "/api/v1/sessions/AAAAAA00A00A000A/state",
+    },
+    {
+      method: "POST",
+      path: `/api/auth/v2/sessions/AAAAAA00A00A000A/lock`,
+      legacyPath: "/api/v1/sessions/AAAAAA00A00A000A/lock",
+    },
+    {
+      method: "DELETE",
+      path: `/api/auth/v2/sessions/AAAAAA00A00A000A/lock`,
+      legacyPath: "/api/v1/sessions/AAAAAA00A00A000A/lock",
+    },
+  ])(
+    "forwards a non-whitelisted $method request to the legacy service",
+    async ({ method, path, legacyPath }) => {
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response("legacy response", {
+          status: 418,
+          headers: { "content-type": "text/plain" },
+        }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const { server } = await createTestApp();
+      try {
+        const response = await server.inject({ method, url: path });
+
+        expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+          new URL(legacyPath, "http://legacy-session-manager:7071"),
+          expect.objectContaining({
+            method,
+            headers: expect.objectContaining({
+              "x-functions-key": "local-functions-key",
+            }),
+          }),
+        );
+        expect(response.statusCode).toBe(418);
+        expect(response.headers["content-type"]).toContain("text/plain");
+        expect(response.body).toBe("legacy response");
+      } finally {
+        await server.close();
+      }
+    },
+  );
+
+  it("serves whitelisted fiscal codes from the new service", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "GET",
+        url: `/api/auth/v2/sessions/${fiscalCode}`,
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ active: false });
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("returns a gateway timeout when the legacy service times out", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error("timeout"), { name: "TimeoutError" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "GET",
+        url: "/api/auth/v2/sessions/AAAAAA00A00A000A",
+      });
+
+      expect(response.statusCode).toBe(504);
+      expect(response.json()).toEqual({
+        status: 504,
+        title: "Gateway Timeout",
+      });
+      expect(fetchMock).toHaveBeenCalledOnce();
     } finally {
       await server.close();
     }
