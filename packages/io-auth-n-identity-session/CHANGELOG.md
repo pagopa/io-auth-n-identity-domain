@@ -1,5 +1,11 @@
 # @pagopa/io-auth-n-identity-session
 
+## 0.13.3
+
+### Patch Changes
+
+- 6443d58: Remove unused exports for utils from `package.json`
+
 ## 0.13.2
 
 ### Patch Changes
