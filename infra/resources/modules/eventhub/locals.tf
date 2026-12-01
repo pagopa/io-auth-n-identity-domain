@@ -109,7 +109,7 @@ locals {
         "52.29.74.207",   # PDND (2-nd batch)
         "63.184.191.90",  # PDND (3-rd batch)
         "63.184.95.69",   # PDND (3-rd batch)
-        "93.189.21.104"   # PDND (3-rd batch)
+        "63.189.21.104"   # PDND (3-rd batch)
       ]
     }
   }
