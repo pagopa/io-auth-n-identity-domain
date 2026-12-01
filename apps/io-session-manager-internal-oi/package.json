@@ -20,7 +20,8 @@
     "test:coverage": "vitest run --coverage -c ./vite.config.mts",
     "generate:clients": "openapi-ts",
     "openapi:generate": "tsx scripts/generate-openapi.ts",
-    "openapi:check": "tsx scripts/generate-openapi.ts --check"
+    "openapi:check": "tsx scripts/generate-openapi.ts --check",
+    "generate:clients": "openapi-ts"
   },
   "dependencies": {
     "@azure/cosmos": "catalog:",

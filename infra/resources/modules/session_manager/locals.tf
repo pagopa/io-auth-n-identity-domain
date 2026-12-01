@@ -310,6 +310,10 @@ locals {
       name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY"
       value = azurerm_key_vault_secret.sms_io_sm_int_weu_api_key.versionless_id
     },
+    {
+      name  = "SESSION_MANAGER_INTERNAL_OI_FISCAL_CODES_WHITELIST"
+      value = azurerm_key_vault_secret.sm_internal_fiscal_codes_whitelist.versionless_id
+    },
     #########################################
   ]
 }

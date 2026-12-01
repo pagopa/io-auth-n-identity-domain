@@ -33,6 +33,7 @@ import {
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountRolloutGetUserLollipopActivationHandler } from "./adapters/inbound/fastify/rollout-get-user-lollipop-activation.handler.js";
 import { mountSoftDeleteUserSessionHandler } from "./adapters/inbound/fastify/soft-delete-user-session.handler.js";
+import { registerLegacySessionManagerRedirectForRollout } from "./adapters/inbound/fastify/rollout-redirect-session-manager-internal.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
 import { makeGetSessionStateUseCase } from "./application/use-cases/get-session-state.use-case.js";
@@ -460,6 +461,7 @@ export const createApp = async (
     const adapters = createAdapters(config, clients);
     const useCases = createUseCases(config, logger, adapters);
 
+    registerLegacySessionManagerRedirectForRollout(server, config);
     mountHealthChecks(server, packageInfo, adapters);
     mountRoutes({
       authorize: makeAuthorizationMiddleware(config),
