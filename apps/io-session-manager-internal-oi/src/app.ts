@@ -4,6 +4,7 @@ import { DefaultAzureCredential } from "@azure/identity";
 import { ServiceBusClient } from "@azure/service-bus";
 import { QueueServiceClient } from "@azure/storage-queue";
 import { TableClientWrapper } from "@pagopa/azure-sdk/data-tables";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import {
   LollipopActivationCosmosAdapter,
   SessionCosmosAdapter,
@@ -12,21 +13,28 @@ import type { PackageInfo } from "@pagopa/io-package-info";
 import {
   AuthEventServiceBusAdapter,
   createPlatformInternalAdapter,
+  LockedProfilesDataTableAdapter,
   LollipopRevocationQueueAdapter,
   makeInvalidatePreviousUserStateUseCase,
+  NotificationStorageQueueAdapter,
   TechnicalLockedProfilesDataTableAdapter,
-  LockedProfilesDataTableAdapter,
 } from "@pagopa/io-session-manager-core";
 import fastify, { type FastifyInstance } from "fastify";
 
 import { mountGetSessionStateHandler } from "./adapters/inbound/fastify/get-session-state.handler.js";
 import { mountGetSessionHandler } from "./adapters/inbound/fastify/get-session.handler.js";
 import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check.handler.js";
+import { mountLockUserSessionHandler } from "./adapters/inbound/fastify/lock-user-session.handler.js";
+import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
 import { makeGetSessionStateUseCase } from "./application/use-cases/get-session-state.use-case.js";
 import { makeGetSessionUseCase } from "./application/use-cases/get-session.use-case.js";
 import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-case.js";
+import { makeInvalidateSessionTokenCacheUseCase } from "./application/use-cases/invalidate-session-token-cache.js";
+import { makeLockUserSessionUseCase } from "./application/use-cases/lock-user-session.use-case.js";
+import { makeReleaseUserSessionLockUseCase } from "./application/use-cases/release-user-session-lock.use-case.js";
+import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-event.js";
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
@@ -119,6 +127,16 @@ const createClients = (
           config.LOLLIPOP_REVOCATION_QUEUE_STORAGE_CONNECTION_STRING,
         );
 
+  const pushNotificationsQueueServiceClient =
+    config.NODE_ENV === "production"
+      ? new QueueServiceClient(
+          config.PUSH_NOTIFICATIONS_QUEUE_STORAGE_URI,
+          AzureCredential.getInstance(),
+        )
+      : QueueServiceClient.fromConnectionString(
+          config.PUSH_NOTIFICATIONS_STORAGE_CONNECTION_STRING,
+        );
+
   const technicalLockedProfilesTableClient =
     config.NODE_ENV === "production"
       ? new TableClient(
@@ -158,6 +176,7 @@ const createClients = (
     lockedProfilesTableClient,
     cosmosClient,
     lollipopRevocationQueueServiceClient,
+    pushNotificationsQueueServiceClient,
     technicalLockedProfilesTableClient,
     serviceBusClient,
   };
@@ -170,7 +189,7 @@ const createClients = (
  * @param clients - Infrastructure clients.
  * @returns The initialized outbound adapters.
  */
-const createAdapters = async (
+const createAdapters = (
   config: Config,
   clients: Awaited<ReturnType<typeof createClients>>,
 ) => {
@@ -204,6 +223,12 @@ const createAdapters = async (
     config.COSMOSDB_ACTIVE_SESSION_CONTAINER_NAME,
   );
 
+  const notificationStorageQueueAdapter = new NotificationStorageQueueAdapter(
+    clients.pushNotificationsQueueServiceClient.getQueueClient(
+      config.PUSH_NOTIFICATIONS_QUEUE_NAME,
+    ),
+  );
+
   const technicalLockedProfilesAdapter =
     new TechnicalLockedProfilesDataTableAdapter(
       new TableClientWrapper(
@@ -223,6 +248,7 @@ const createAdapters = async (
     authEventServiceBusAdapter,
     lollipopActivationCosmosAdapter,
     lollipopRevocationQueueAdapter,
+    notificationStorageQueueAdapter,
     platformInternalAdapter,
     sessionCosmosAdapter,
     technicalLockedProfilesAdapter,
@@ -237,8 +263,20 @@ const createAdapters = async (
  */
 const createUseCases = (
   config: Config,
+  logger: Logger,
   adapters: Awaited<ReturnType<typeof createAdapters>>,
 ) => {
+  const invalidateSessionTokenCacheUseCase =
+    makeInvalidateSessionTokenCacheUseCase({
+      platformInternalPort: adapters.platformInternalAdapter,
+      sessionPort: adapters.sessionCosmosAdapter,
+    });
+
+  const sendLogoutEventUseCase = makeSendLogoutEventUseCase({
+    authEventPort: adapters.authEventServiceBusAdapter,
+    logger,
+  });
+
   const invalidatePreviousUserStateUseCase =
     makeInvalidatePreviousUserStateUseCase({
       sessionPort: adapters.sessionCosmosAdapter,
@@ -247,11 +285,21 @@ const createUseCases = (
       platformInternalPort: adapters.platformInternalAdapter,
     });
 
+  const lockUserSessionUseCase = makeLockUserSessionUseCase({
+    lockedProfilesPort: adapters.lockedProfilesAdapter,
+    notificationPort: adapters.notificationStorageQueueAdapter,
+    invalidateSessionTokenCacheUseCase,
+    sendLogoutEventUseCase,
+    invalidatePreviousUserStateUseCase,
+  });
+  const releaseUserSessionLockUseCase = makeReleaseUserSessionLockUseCase(
+    adapters.lockedProfilesAdapter,
+  );
+
   const technicalLockUserSessionUseCase = makeTechnicalLockUserSessionUseCase({
-    platformInternalPort: adapters.platformInternalAdapter,
-    sessionPort: adapters.sessionCosmosAdapter,
     technicalLockedProfilesPort: adapters.technicalLockedProfilesAdapter,
-    authEventPort: adapters.authEventServiceBusAdapter,
+    invalidateSessionTokenCacheUseCase,
+    sendLogoutEventUseCase,
     invalidatePreviousUserStateUseCase,
   });
   const technicalUnlockUserSessionUseCase =
@@ -268,6 +316,8 @@ const createUseCases = (
   });
 
   return {
+    lockUserSessionUseCase,
+    releaseUserSessionLockUseCase,
     technicalLockUserSessionUseCase,
     technicalUnlockUserSessionUseCase,
     getSessionUseCase,
@@ -290,6 +340,7 @@ const mountHealthChecks = (
       packageInfo,
       [
         adapters.lockedProfilesAdapter,
+        adapters.notificationStorageQueueAdapter,
         adapters.technicalLockedProfilesAdapter,
         adapters.authEventServiceBusAdapter,
         adapters.sessionCosmosAdapter,
@@ -302,13 +353,17 @@ const mountHealthChecks = (
 
 const mountRoutes = ({
   server,
-  config,
   useCases,
 }: {
   server: FastifyInstance;
   config: Config;
   useCases: ReturnType<typeof createUseCases>;
 }) => {
+  mountLockUserSessionHandler(server, useCases.lockUserSessionUseCase);
+  mountReleaseUserSessionLockHandler(
+    server,
+    useCases.releaseUserSessionLockUseCase,
+  );
   mountTechnicalLockUserSessionHandler(
     server,
     useCases.technicalLockUserSessionUseCase,
@@ -325,6 +380,7 @@ const mountRoutes = ({
 export const createApp = async (
   config: Config,
   packageInfo: PackageInfo,
+  logger: Logger,
 ): Promise<{ server: FastifyInstance }> => {
   const server = fastify();
   const lifecycle = createResourceLifecycle(server);
@@ -333,8 +389,8 @@ export const createApp = async (
     server.addHook("onClose", lifecycle.cleanupResources);
 
     const clients = createClients(config, lifecycle.registerCleanup);
-    const adapters = await createAdapters(config, clients);
-    const useCases = createUseCases(config, adapters);
+    const adapters = createAdapters(config, clients);
+    const useCases = createUseCases(config, logger, adapters);
 
     mountHealthChecks(server, packageInfo, adapters);
     mountRoutes({ server, config, useCases });

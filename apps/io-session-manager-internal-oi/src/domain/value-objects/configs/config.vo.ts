@@ -5,20 +5,36 @@ import {
   AuthEventServiceBusProductionConfigSchema,
   AuthEventServiceBusDevelopmentConfigSchema,
 } from "./auth-event-service-bus.vo.js";
-import { CosmosProductionConfigSchema, CosmosDevelopmentConfigSchema } from "./cosmos.vo.js";
-import { LollipopActivationCosmosProductionConfigSchema, LollipopActivationCosmosDevelopmentConfigSchema } from "./lollipop-activation.vo.js";
-import { LollipopRevocationQueueProductionConfigSchema, LollipopRevocationQueueDevelopmentConfigSchema } from "./lollipop-revocation.vo.js";
-import { PlatformProxyConfigSchema } from "./platform-proxy.vo.js";
-import { ServerConfigSchema } from "./server.vo.js";
-import { SessionCosmosProductionConfigSchema, SessionCosmosDevelopmentConfigSchema } from "./session.vo.js";
 import {
-  TechnicalLockedProfilesDevelopmentConfigSchema,
-  TechnicalLockedProfilesProductionConfigSchema,
-} from "./technical-locked-profiles.vo.js";
+  CosmosProductionConfigSchema,
+  CosmosDevelopmentConfigSchema,
+} from "./cosmos.vo.js";
 import {
   LockedProfilesDevelopmentConfigSchema,
   LockedProfilesProductionConfigSchema
 } from "./locked-profiles.vo.js";
+import {
+  LollipopActivationCosmosProductionConfigSchema,
+  LollipopActivationCosmosDevelopmentConfigSchema,
+} from "./lollipop-activation.vo.js";
+import {
+  LollipopRevocationQueueProductionConfigSchema,
+  LollipopRevocationQueueDevelopmentConfigSchema,
+} from "./lollipop-revocation.vo.js";
+import { PlatformProxyConfigSchema } from "./platform-proxy.vo.js";
+import {
+  PushNotificationsQueueDevelopmentConfigSchema,
+  PushNotificationsQueueProductionConfigSchema,
+} from "./push-notification-queue.vo.js";
+import { ServerConfigSchema } from "./server.vo.js";
+import {
+  SessionCosmosProductionConfigSchema,
+  SessionCosmosDevelopmentConfigSchema,
+} from "./session.vo.js";
+import {
+  TechnicalLockedProfilesDevelopmentConfigSchema,
+  TechnicalLockedProfilesProductionConfigSchema,
+} from "./technical-locked-profiles.vo.js";
 
 // This is a temporary workaround to ensure that the branded types are included in the type system.
 const _brands = [NonEmptyStringBrand];
@@ -33,8 +49,10 @@ export const ProductionConfigSchema = z.object({
   NODE_ENV: z.literal("production"),
   ...AuthEventServiceBusProductionConfigSchema.shape,
   ...CosmosProductionConfigSchema.shape,
+  ...LockedProfilesProductionConfigSchema.shape,
   ...LollipopActivationCosmosProductionConfigSchema.shape,
   ...LollipopRevocationQueueProductionConfigSchema.shape,
+  ...PushNotificationsQueueProductionConfigSchema.shape,
   ...SessionCosmosProductionConfigSchema.shape,
   ...TechnicalLockedProfilesProductionConfigSchema.shape,
   ...LockedProfilesProductionConfigSchema.shape,
@@ -47,8 +65,10 @@ export const DevelopmentConfigSchema = z.object({
   NODE_ENV: z.literal("development"),
   ...AuthEventServiceBusDevelopmentConfigSchema.shape,
   ...CosmosDevelopmentConfigSchema.shape,
+  ...LockedProfilesDevelopmentConfigSchema.shape,
   ...LollipopActivationCosmosDevelopmentConfigSchema.shape,
   ...LollipopRevocationQueueDevelopmentConfigSchema.shape,
+  ...PushNotificationsQueueDevelopmentConfigSchema.shape,
   ...SessionCosmosDevelopmentConfigSchema.shape,
   ...TechnicalLockedProfilesDevelopmentConfigSchema.shape,
   ...LockedProfilesDevelopmentConfigSchema.shape,
