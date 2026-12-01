@@ -1,5 +1,11 @@
 # io-session-manager-internal-oi
 
+## 0.5.0
+
+### Minor Changes
+
+- 84ceb5a: Add the user-set auth lock (`POST /auth/{fiscalCode}/lock`) and release (`POST /auth/{fiscalCode}/release-lock`) endpoints
+
 ## 0.4.0
 
 ### Minor Changes
