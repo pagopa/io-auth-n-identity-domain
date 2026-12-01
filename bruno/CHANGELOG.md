@@ -1,5 +1,11 @@
 # io-auth-n-identity-bruno-collections
 
+## 0.8.0
+
+### Minor Changes
+
+- 2804110: Implement getSessionState
+
 ## 0.7.0
 
 ### Minor Changes
