@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest";
 import { FiscalCodeSchema } from "@pagopa/hexagonal-core";
+import { describe, it, expect } from "vitest";
+import z from "zod";
+
 import { PositiveIntegerSchema } from "../../domain/value-objects/positive-integer.vo.js";
 import { separatedSetOf } from "../set-from-separated-string.js";
-import z from "zod";
 
 describe("set-from-separated-string#separatedSetOf", () => {
   it.each`
