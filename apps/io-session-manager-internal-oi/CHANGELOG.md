@@ -1,5 +1,13 @@
 # io-session-manager-internal-oi
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [6443d58]
+  - @pagopa/io-auth-n-identity-session@0.13.3
+  - @pagopa/io-session-manager-core@0.6.1
+
 ## 0.5.0
 
 ### Minor Changes
