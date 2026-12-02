@@ -10,6 +10,10 @@ post {
   auth: none
 }
 
+headers {
+  x-functions-key: {{IO_SESSION_MANAGER_INTERNAL_OI_API_KEY}}
+}
+
 body:json {
   {
     "unlock_code": "000000000"

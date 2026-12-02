@@ -104,6 +104,22 @@ Each sub-folder is a workspace.
 
 It contains the _infrastructure-as-code_ project that defines the resources for the project as well as the executuion environments. Database schemas and migrations are defined here too, in case they are needed.
 
+## Internal Session Manager API keys
+
+Set `ALLOWED_API_KEYS` for [`io-session-manager-internal-oi`](./apps/io-session-manager-internal-oi)
+to a comma-separated list of one or more API keys. Duplicate keys are ignored.
+The service will not start without a valid list. Each business API request must
+send one of those keys as
+`x-functions-key`; a missing or invalid key returns `403 Forbidden`. The
+`/api/auth/v2/health/liveness` and `/api/auth/v2/health/readiness` probes do not
+require a key.
+
+The local Docker setup uses `sm-internal-local-dev-key`. Before applying the
+production Terraform configuration or deploying this app version, provision
+the comma-separated list in the Session Manager Key Vault secret
+`sm-internal-api-keys`. Production Bruno requests read one matching key from
+`IO_SESSION_MANAGER_INTERNAL_OI_API_KEY`. Never commit real key values.
+
 ## Releases
 
 Releases are handled using [Changeset](https://github.com/changesets/changesets).

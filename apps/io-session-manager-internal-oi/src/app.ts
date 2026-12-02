@@ -25,6 +25,7 @@ import { mountGetSessionStateHandler } from "./adapters/inbound/fastify/get-sess
 import { mountGetSessionHandler } from "./adapters/inbound/fastify/get-session.handler.js";
 import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check.handler.js";
 import { mountLockUserSessionHandler } from "./adapters/inbound/fastify/lock-user-session.handler.js";
+import { makeAuthorizationMiddleware } from "./adapters/inbound/fastify/middlewares/authorization.middleware.js";
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
@@ -356,7 +357,6 @@ const mountRoutes = ({
   useCases,
 }: {
   server: FastifyInstance;
-  config: Config;
   useCases: ReturnType<typeof createUseCases>;
 }) => {
   mountLockUserSessionHandler(server, useCases.lockUserSessionUseCase);
@@ -393,8 +393,13 @@ export const createApp = async (
     const useCases = createUseCases(config, logger, adapters);
 
     mountHealthChecks(server, packageInfo, adapters);
-    mountRoutes({ server, config, useCases });
-
+    const authorize = makeAuthorizationMiddleware(config);
+    // Encapsulate authorization so it applies to business routes, not health probes.
+    server.register((scope, _options, done) => {
+      scope.addHook("onRequest", authorize);
+      mountRoutes({ server: scope, useCases });
+      done();
+    });
     return { server };
   } catch (error) {
     await lifecycle.cleanupResources();

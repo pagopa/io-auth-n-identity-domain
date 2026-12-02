@@ -8,6 +8,7 @@ import {
 } from "../domain/value-objects/configs/index.js";
 
 const sharedEnvironment = {
+  ALLOWED_API_KEYS: "test-key-one, test-key-two",
   HOST: "0.0.0.0",
   PORT: "8080",
   PLATFORM_PROXY_API_URL: "http://localhost:3009/",
@@ -66,6 +67,7 @@ describe("createConfigLoader", () => {
     }
     expect(result.value).toEqual({
       ...baseEnvironment,
+      ALLOWED_API_KEYS: new Set(["test-key-one", "test-key-two"]),
       PLATFORM_PROXY_API_URL: new URL(baseEnvironment.PLATFORM_PROXY_API_URL),
       PORT: 8080,
     });
@@ -82,6 +84,7 @@ describe("createConfigLoader", () => {
     }
     expect(result.value).toEqual({
       ...productionEnvironment,
+      ALLOWED_API_KEYS: new Set(["test-key-one", "test-key-two"]),
       PLATFORM_PROXY_API_URL: new URL(
         productionEnvironment.PLATFORM_PROXY_API_URL,
       ),
@@ -89,7 +92,22 @@ describe("createConfigLoader", () => {
     });
   });
 
+  it("deduplicates API keys after trimming whitespace", () => {
+    const config = ConfigSchema.parse({
+      ...baseEnvironment,
+      ALLOWED_API_KEYS: "test-key-one, test-key-two, test-key-one ",
+    });
+
+    expect(config.ALLOWED_API_KEYS).toEqual(
+      new Set(["test-key-one", "test-key-two"]),
+    );
+  });
+
   it.each([
+    { ALLOWED_API_KEYS: undefined },
+    { ALLOWED_API_KEYS: "" },
+    { ALLOWED_API_KEYS: "test-key-one, ,test-key-two" },
+    { ALLOWED_API_KEYS: "test key" },
     { PORT: "abc" },
     { PORT: "0" },
     { PORT: "65536" },

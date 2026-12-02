@@ -5,6 +5,7 @@ import {
   AuthEventServiceBusProductionConfigSchema,
   AuthEventServiceBusDevelopmentConfigSchema,
 } from "./auth-event-service-bus.vo.js";
+import { AuthorizationConfigSchema } from "./authorization.vo.js";
 import {
   CosmosProductionConfigSchema,
   CosmosDevelopmentConfigSchema,
@@ -40,6 +41,7 @@ import {
 const _brands = [NonEmptyStringBrand];
 
 const CommonConfigShape = {
+  ...AuthorizationConfigSchema.shape,
   ...PlatformProxyConfigSchema.shape,
   ...ServerConfigSchema.shape,
 };

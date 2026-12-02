@@ -41,6 +41,7 @@ vi.mock(
 );
 
 const config = ConfigSchema.parse({
+  ALLOWED_API_KEYS: "primary-test-key,secondary-test-key",
   HOST: "0.0.0.0",
   PORT: "8080",
   NODE_ENV: "development",
@@ -74,6 +75,7 @@ const packageInfo: PackageInfo = {
 
 const logger = { trackEvent: vi.fn() } as unknown as Logger;
 const createTestApp = () => createApp(config, packageInfo, logger);
+const authorizationHeaders = { "x-functions-key": "primary-test-key" };
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -93,6 +95,68 @@ beforeEach(() => {
 });
 
 describe("createApp", () => {
+  it.each([
+    ["GET", `/api/auth/v2/sessions/${fiscalCode}`],
+    ["GET", `/api/auth/v2/sessions/${fiscalCode}/state`],
+    ["POST", `/api/auth/v2/sessions/${fiscalCode}/lock`],
+    ["DELETE", `/api/auth/v2/sessions/${fiscalCode}/lock`],
+    ["POST", `/api/auth/v2/auth/${fiscalCode}/lock`],
+    ["POST", `/api/auth/v2/auth/${fiscalCode}/release-lock`],
+  ] as const)("protects %s %s", async (method, url) => {
+    const { server } = await createTestApp();
+    try {
+      for (const headers of [{}, { "x-functions-key": "invalid-test-key" }]) {
+        const response = await server.inject({ method, url, headers });
+
+        expect(response.statusCode).toBe(403);
+        expect(response.headers["content-type"]).toContain(
+          "application/problem+json",
+        );
+        expect(response.json()).toMatchObject({ status: 403 });
+      }
+    } finally {
+      await server.close();
+    }
+  });
+
+  it.each(["primary-test-key", "secondary-test-key"])(
+    "allows requests with configured key %s",
+    async (key) => {
+      const { server } = await createTestApp();
+      try {
+        const response = await server.inject({
+          method: "GET",
+          url: `/api/auth/v2/sessions/${fiscalCode}`,
+          headers: { "X-Functions-Key": key },
+        });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ active: false });
+      } finally {
+        await server.close();
+      }
+    },
+  );
+
+  it("rejects repeated keys before parsing the request body", async () => {
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "POST",
+        url: `/api/auth/v2/auth/${fiscalCode}/lock`,
+        headers: {
+          "content-type": "application/json",
+          "x-functions-key": ["primary-test-key", "secondary-test-key"],
+        },
+        payload: "{",
+      });
+
+      expect(response.statusCode).toBe(403);
+    } finally {
+      await server.close();
+    }
+  });
+
   it("mounts liveness without checking outbound adapters", async () => {
     const { server } = await createTestApp();
     try {
@@ -148,10 +212,12 @@ describe("createApp", () => {
       const lockResponse = await server.inject({
         method: "POST",
         url: "/api/auth/v2/sessions/invalid/lock",
+        headers: authorizationHeaders,
       });
       const unlockResponse = await server.inject({
         method: "DELETE",
         url: "/api/auth/v2/sessions/invalid/lock",
+        headers: authorizationHeaders,
       });
 
       expect(lockResponse.statusCode).toBe(400);
@@ -182,6 +248,7 @@ describe("createApp", () => {
       const response = await server.inject({
         method: "GET",
         url: `/api/auth/v2/sessions/${fiscalCode}`,
+        headers: authorizationHeaders,
       });
 
       expect(response.statusCode).toBe(200);
@@ -197,6 +264,7 @@ describe("createApp", () => {
       const response = await server.inject({
         method: "GET",
         url: `/api/auth/v2/sessions/${fiscalCode}`,
+        headers: authorizationHeaders,
       });
 
       expect(response.statusCode).toBe(200);
@@ -228,6 +296,7 @@ describe("createApp", () => {
       const response = await server.inject({
         method: "GET",
         url: `/api/auth/v2/sessions/${fiscalCode}/state`,
+        headers: authorizationHeaders,
       });
 
       expect(response.statusCode).toBe(200);
@@ -250,6 +319,7 @@ describe("createApp", () => {
       const response = await server.inject({
         method: "GET",
         url: "/api/auth/v2/sessions/invalid",
+        headers: authorizationHeaders,
       });
 
       expect(response.statusCode).toBe(400);
@@ -281,6 +351,7 @@ describe("createApp", () => {
       const response = await server.inject({
         method: "GET",
         url: `/api/auth/v2/sessions/${fiscalCode}`,
+        headers: authorizationHeaders,
       });
 
       expect(response.statusCode).toBe(500);
