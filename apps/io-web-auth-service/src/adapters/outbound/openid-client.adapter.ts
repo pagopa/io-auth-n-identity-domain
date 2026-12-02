@@ -12,6 +12,7 @@ import {
 } from "../../domain/errors/oidc.errors.js";
 import {
   type OidcConfig,
+  type OidcConfigByEnv,
   type OidcConfigPort,
 } from "../../domain/ports/outbound/oidc-config.port.js";
 import {
@@ -61,9 +62,9 @@ export class OpenIdClientAdapter implements OidcClientPort {
     await Promise.all([...envs].map((env) => this.resolveConfiguration(env)));
   }
 
-  getOidcConfig(
-    env: OidcEnvironment,
-  ): Result<OidcConfig, MissingOidcConfigurationError> {
+  getOidcConfig<E extends OidcEnvironment>(
+    env: E,
+  ): Result<OidcConfigByEnv[E], MissingOidcConfigurationError> {
     return this.oidcConfigPort
       .getConfig(env)
       .mapErr(

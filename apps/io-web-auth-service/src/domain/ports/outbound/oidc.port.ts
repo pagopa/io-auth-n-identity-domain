@@ -6,9 +6,10 @@ import {
   type ExchangeError,
   type MissingOidcConfigurationError,
 } from "../../errors/oidc.errors.js";
-import { type OidcConfig } from "./oidc-config.port.js";
 import { type OidcClaims } from "../../value-objects/oidc-claims.vo.js";
 import { type OidcEnvironment } from "../../value-objects/oidc.vo.js";
+
+import { type OidcConfigByEnv } from "./oidc-config.port.js";
 
 /**
  * Parameters required to exchange an OIDC authorization code for tokens.
@@ -44,9 +45,9 @@ export interface OidcClientPort {
    * Returns a `MissingOidcConfigurationError` when the environment is
    * not configured.
    */
-  readonly getOidcConfig: (
-    env: OidcEnvironment,
-  ) => Result<OidcConfig, MissingOidcConfigurationError>;
+  readonly getOidcConfig: <E extends OidcEnvironment>(
+    env: E,
+  ) => Result<OidcConfigByEnv[E], MissingOidcConfigurationError>;
 
   /**
    * Returns the OIDC `authorization_endpoint` discovered from the provider
