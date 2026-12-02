@@ -109,10 +109,10 @@ It contains the _infrastructure-as-code_ project that defines the resources for 
 Set `ALLOWED_API_KEYS` for [`io-session-manager-internal-oi`](./apps/io-session-manager-internal-oi)
 to a comma-separated list of one or more API keys. Duplicate keys are ignored.
 The service will not start without a valid list. Each business API request must
-send one of those keys as
-`x-functions-key`; a missing or invalid key returns `403 Forbidden`. The
-`/api/auth/v2/health/liveness` and `/api/auth/v2/health/readiness` probes do not
-require a key.
+send one of those keys as `x-functions-key`; a missing or invalid key returns
+`403 Forbidden` after the request is parsed. Malformed JSON returns `400` before
+authorization runs. The `/api/auth/v2/health/liveness` and
+`/api/auth/v2/health/readiness` probes do not require a key.
 
 The local Docker setup uses `sm-internal-local-dev-key`. Before applying the
 production Terraform configuration or deploying this app version, provision

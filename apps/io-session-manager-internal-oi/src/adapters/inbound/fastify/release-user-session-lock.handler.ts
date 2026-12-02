@@ -11,6 +11,8 @@ import type { ReleaseUserSessionLockUseCase } from "../../../application/use-cas
 import { BASE_PATH } from "../base-path.js";
 import { ReleaseUserSessionLockInputDto } from "../dtos/release-user-session-lock.dto.js";
 
+import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
+
 const releaseUserSessionLockContract = defineRoute({
   method: "post",
   path: `${BASE_PATH}/auth/{fiscalCode}/release-lock`,
@@ -29,9 +31,11 @@ const releaseUserSessionLockContract = defineRoute({
 export const mountReleaseUserSessionLockHandler = (
   server: FastifyInstance,
   useCase: ReleaseUserSessionLockUseCase,
+  authorize: AuthorizationMiddleware,
 ): void => {
   mountFastifyRoute(server, {
     contract: releaseUserSessionLockContract,
+    middlewares: [authorize],
     inputMapper: ({ path: { fiscalCode }, body: { unlock_code } }) => ({
       fiscalCode,
       unlockCode: unlock_code,

@@ -138,7 +138,7 @@ describe("createApp", () => {
     },
   );
 
-  it("rejects repeated keys before parsing the request body", async () => {
+  it("rejects repeated keys before validating the parsed request body", async () => {
     const { server } = await createTestApp();
     try {
       const response = await server.inject({
@@ -148,10 +148,26 @@ describe("createApp", () => {
           "content-type": "application/json",
           "x-functions-key": ["primary-test-key", "secondary-test-key"],
         },
-        payload: "{",
+        payload: {},
       });
 
       expect(response.statusCode).toBe(403);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("returns 400 for malformed JSON before running authorization", async () => {
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "POST",
+        url: `/api/auth/v2/auth/${fiscalCode}/lock`,
+        headers: { "content-type": "application/json" },
+        payload: "{",
+      });
+
+      expect(response.statusCode).toBe(400);
     } finally {
       await server.close();
     }

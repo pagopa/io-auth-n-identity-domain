@@ -11,6 +11,8 @@ import type { TechnicalLockUserSessionUseCase } from "../../../application/use-c
 import { BASE_PATH } from "../base-path.js";
 import { TechnicalLockUserSessionOutputDto } from "../dtos/technical-lock-user-session.dto.js";
 
+import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
+
 const technicalLockUserSessionContract = defineRoute({
   method: "post",
   path: `${BASE_PATH}/sessions/{fiscalCode}/lock`,
@@ -24,6 +26,7 @@ const technicalLockUserSessionContract = defineRoute({
       description: "Bad request.",
       schema: ProblemJson,
     },
+    403: ProblemJson,
     500: {
       description: "There was an error.",
       schema: ProblemJson,
@@ -34,9 +37,11 @@ const technicalLockUserSessionContract = defineRoute({
 export const mountTechnicalLockUserSessionHandler = (
   server: FastifyInstance,
   useCase: TechnicalLockUserSessionUseCase,
+  authorize: AuthorizationMiddleware,
 ): void => {
   mountFastifyRoute(server, {
     contract: technicalLockUserSessionContract,
+    middlewares: [authorize],
     inputMapper: ({ path: { fiscalCode } }) => ({ fiscalCode }),
     outputMapper: () => ({ message: "ok" as const }),
     useCase,

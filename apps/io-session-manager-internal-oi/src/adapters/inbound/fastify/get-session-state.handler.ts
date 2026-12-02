@@ -9,6 +9,8 @@ import {
   GetSessionStateOutputDTO,
 } from "../dtos/get-session-state.dto.js";
 
+import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
+
 const GetSessionStateContract = defineRoute({
   method: "get",
   path: `${BASE_PATH}/sessions/{fiscalCode}/state`,
@@ -24,6 +26,7 @@ const GetSessionStateContract = defineRoute({
       description: "Missing or invalid fiscal code.",
       schema: ProblemJson,
     },
+    403: ProblemJson,
     500: {
       description: "Error retrieving user session state.",
       schema: ProblemJson,
@@ -34,10 +37,11 @@ const GetSessionStateContract = defineRoute({
 export const mountGetSessionStateHandler = (
   server: FastifyInstance,
   useCase: GetSessionStateUseCase,
+  authorize: AuthorizationMiddleware,
 ): void => {
   mountFastifyRoute(server, {
     contract: GetSessionStateContract,
-    middlewares: [], //TODO: add middleware in case of authenticated calls
+    middlewares: [authorize],
     inputMapper: (req) => ({
       fiscalCode: req.path.fiscalCode,
     }),

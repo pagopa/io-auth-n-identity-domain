@@ -18,7 +18,7 @@ beforeEach(() => {
     }),
   );
   server = fastify();
-  mountGetSessionStateHandler(server, useCase);
+  mountGetSessionStateHandler(server, useCase, () => Promise.resolve(ok({})));
 });
 
 afterEach(async () => {
