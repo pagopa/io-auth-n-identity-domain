@@ -52,6 +52,7 @@ const auxiliaryDataPort = {
 } satisfies AuxiliaryDataPort;
 const oidcClientPort = {
   exchange: vi.fn(),
+  getOidcConfig: vi.fn(),
   getAuthorizationEndpoint: vi.fn(),
 } satisfies OidcClientPort;
 const oidcConfigPort = { getConfig: vi.fn() } satisfies OidcConfigPort;
