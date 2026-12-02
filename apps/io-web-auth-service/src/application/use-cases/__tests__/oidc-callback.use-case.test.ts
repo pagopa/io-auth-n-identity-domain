@@ -25,7 +25,7 @@ import {
 } from "../../../domain/errors/oidc.errors.js";
 import type { AuxiliaryDataPort } from "../../../domain/ports/outbound/auxiliary-data.port.js";
 import type {
-  BaseOidcConfig,
+  ProdOidcConfig,
   UatOidcConfig,
 } from "../../../domain/ports/outbound/oidc-config.port.js";
 import type { OidcClientPort } from "../../../domain/ports/outbound/oidc.port.js";
@@ -48,7 +48,7 @@ const anAuxiliaryData: LoginAuxiliaryData = {
   nonce: "a-nonce" as NonEmptyString,
 };
 
-const anOidcConfig: BaseOidcConfig = {
+const anOidcConfig: ProdOidcConfig = {
   clientId: "a-client-id" as NonEmptyString,
   clientSecret: "a-client-secret" as NonEmptyString,
   baseUrl: new URL("https://issuer.example.com"),
