@@ -118,18 +118,15 @@ export const makeHandleOidcCallbackUseCase =
     /****************************/
     /* UAT whitelist validation */
     /****************************/
-    if (auxiliaryData.oidcConfigurationEnv == "UAT") {
+    if (auxiliaryData.oidcConfigurationEnv === "UAT") {
       const oidcConfigResult = deps.oidcClientPort.getOidcConfig(
         auxiliaryData.oidcConfigurationEnv,
       );
       if (oidcConfigResult.isErr()) {
         return err(oidcConfigResult.error);
       }
-      const { fiscalCodeWhitelist } = oidcConfigResult.value;
-      if (
-        fiscalCodeWhitelist &&
-        !fiscalCodeWhitelist.has(idTokenClaims.fiscalNumber)
-      ) {
+      const oidcConfig = oidcConfigResult.value;
+      if (!oidcConfig.fiscalCodeWhitelist.has(idTokenClaims.fiscalNumber)) {
         logger.trackEvent({
           name: "ioweb-auth.oidc.callback.whitelist.error",
           properties: {
