@@ -117,7 +117,7 @@ require a key.
 The local Docker setup uses `sm-internal-local-dev-key`. Before applying the
 production Terraform configuration or deploying this app version, provision
 the comma-separated list in the Session Manager Key Vault secret
-`sm-internal-api-keys`. Production Bruno requests read one matching key from
+`sm-int-allowed-api-keys`. Production Bruno requests read one matching key from
 `IO_SESSION_MANAGER_INTERNAL_OI_API_KEY`. Never commit real key values.
 
 ## Releases
