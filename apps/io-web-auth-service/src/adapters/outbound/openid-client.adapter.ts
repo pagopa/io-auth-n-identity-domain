@@ -61,6 +61,19 @@ export class OpenIdClientAdapter implements OidcClientPort {
     await Promise.all([...envs].map((env) => this.resolveConfiguration(env)));
   }
 
+  getOidcConfig(
+    env: OidcEnvironment,
+  ): Result<OidcConfig, MissingOidcConfigurationError> {
+    return this.oidcConfigPort
+      .getConfig(env)
+      .mapErr(
+        (error) =>
+          new MissingOidcConfigurationError(
+            `Missing OIDC configuration: ${error.message}`,
+          ),
+      );
+  }
+
   async getAuthorizationEndpoint(
     env: OidcEnvironment,
   ): Promise<Result<URL, AuthorizationEndpointError>> {

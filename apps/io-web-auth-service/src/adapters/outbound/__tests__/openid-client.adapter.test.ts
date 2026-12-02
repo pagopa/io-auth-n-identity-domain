@@ -215,7 +215,7 @@ describe("OpenIdClientAdapter#exchange", () => {
       "OIDC code exchange failed: nonce mismatch",
     );
   });
-    it("caches provider discovery across exchanges for the same environment", async () => {
+  it("caches provider discovery across exchanges for the same environment", async () => {
     await adapter.exchange(anExchangeParams);
     await adapter.exchange(anExchangeParams);
 
@@ -235,6 +235,28 @@ describe("OpenIdClientAdapter#exchange", () => {
     );
     expect(secondResult).toEqual(ok(aValidClaims));
     expect(client.discovery).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("OpenIdClientAdapter#getOidcConfig", () => {
+  it("returns the parsed environment configuration without triggering discovery", () => {
+    const result = adapter.getOidcConfig("PROD");
+
+    expect(result).toEqual(ok(anEnvConfig));
+    expect(oidcConfigPort.getConfig).toHaveBeenCalledExactlyOnceWith("PROD");
+    expect(client.discovery).not.toHaveBeenCalled();
+  });
+
+  it("returns MissingOidcConfigurationError when the environment is not configured", () => {
+    vi.mocked(oidcConfigPort.getConfig).mockReturnValueOnce(
+      err(new ValidationError("UAT is not configured")),
+    );
+
+    const result = adapter.getOidcConfig("UAT");
+
+    expect(result._unsafeUnwrapErr()).toBeInstanceOf(
+      MissingOidcConfigurationError,
+    );
   });
 });
 
