@@ -148,5 +148,9 @@ locals {
       name  = "ONEID_UAT_ISSUER"
       value = "https://uat.oneid.pagopa.it"
     },
+    {
+      name  = "ONEID_UAT_CF_WHITELIST"
+      value = azurerm_key_vault_secret.oneid_uat_cf_whitelist.versionless_id
+    },
   ]
 }
