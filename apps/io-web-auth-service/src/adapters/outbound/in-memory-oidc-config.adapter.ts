@@ -20,16 +20,19 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
         clientSecret: env.ONEID_PROD_CLIENT_SECRET,
         baseUrl: env.ONEID_PROD_ISSUER,
         redirectUri,
+        fiscalCodeWhitelist: undefined,
       },
       ...(env.ONEID_UAT_CLIENT_ID &&
       env.ONEID_UAT_CLIENT_SECRET &&
-      env.ONEID_UAT_ISSUER
+      env.ONEID_UAT_ISSUER &&
+      env.ONEID_UAT_CF_WHITELIST
         ? {
             UAT: {
               clientId: env.ONEID_UAT_CLIENT_ID,
               clientSecret: env.ONEID_UAT_CLIENT_SECRET,
               baseUrl: env.ONEID_UAT_ISSUER,
               redirectUri,
+              fiscalCodeWhitelist: env.ONEID_UAT_CF_WHITELIST,
             },
           }
         : {}),

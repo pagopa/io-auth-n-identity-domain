@@ -44,6 +44,7 @@ describe("InMemoryOidcConfigAdapter", () => {
       ONEID_UAT_CLIENT_ID: "uat-client-id",
       ONEID_UAT_CLIENT_SECRET: "uat-client-secret",
       ONEID_UAT_ISSUER: UAT_ISSUER,
+      ONEID_UAT_CF_WHITELIST: "AAAAAA00A00A000A",
     });
     const result = new InMemoryOidcConfigAdapter(config).getConfig("UAT");
 
@@ -53,6 +54,7 @@ describe("InMemoryOidcConfigAdapter", () => {
       clientSecret: "uat-client-secret",
       baseUrl: new URL(UAT_ISSUER),
       redirectUri: new URL(REDIRECT_URI),
+      fiscalCodeWhitelist: new Set(["AAAAAA00A00A000A"]),
     });
   });
 

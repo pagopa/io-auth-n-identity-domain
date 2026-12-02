@@ -1,4 +1,5 @@
 import {
+  FiscalCode,
   type NonEmptyString,
   type ValidationError,
 } from "@pagopa/hexagonal-core";
@@ -18,6 +19,7 @@ export type OidcConfig = {
   clientSecret: NonEmptyString;
   baseUrl: URL;
   redirectUri: URL;
+  fiscalCodeWhitelist?: Set<FiscalCode>;
 };
 
 export interface OidcConfigPort {
