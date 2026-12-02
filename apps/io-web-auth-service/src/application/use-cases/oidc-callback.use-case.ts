@@ -115,6 +115,34 @@ export const makeHandleOidcCallbackUseCase =
       idpEntityId: idTokenClaims.idpEntityId,
     };
 
+    /****************************/
+    /* UAT whitelist validation */
+    /****************************/
+    if (auxiliaryData.oidcConfigurationEnv == "UAT") {
+      const oidcConfigResult = deps.oidcClientPort.getOidcConfig(
+        auxiliaryData.oidcConfigurationEnv,
+      );
+      if (oidcConfigResult.isErr()) {
+        return err(oidcConfigResult.error);
+      }
+      const { fiscalCodeWhitelist } = oidcConfigResult.value;
+      if (
+        fiscalCodeWhitelist &&
+        !fiscalCodeWhitelist.has(idTokenClaims.fiscalNumber)
+      ) {
+        logger.trackEvent({
+          name: "ioweb-auth.oidc.callback.whitelist.error",
+          properties: {
+            samplingEnabled: false,
+            ...identityProperties,
+            minAuthLevel: auxiliaryData.minAuthLevel,
+            failureReason: "cf_not_in_whitelist",
+          },
+        });
+        return err(new ForbiddenError());
+      }
+    }
+
     /***********************************/
     /* OIDC ID token claims validation */
     /***********************************/
