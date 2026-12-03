@@ -243,6 +243,20 @@ describe("createApp", () => {
     }
   });
 
+  it("mounts the logout route and validates fiscal codes", async () => {
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "POST",
+        url: "/api/auth/v2/sessions/invalid/logout",
+      });
+
+      expect(response.statusCode).toBe(400);
+    } finally {
+      await server.close();
+    }
+  });
+
   it("returns only the active flag for a valid fiscal code", async () => {
     vi.mocked(
       SessionCosmosAdapter.prototype.findActiveSession,

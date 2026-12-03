@@ -25,6 +25,7 @@ import { mountGetSessionStateHandler } from "./adapters/inbound/fastify/get-sess
 import { mountGetSessionHandler } from "./adapters/inbound/fastify/get-session.handler.js";
 import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check.handler.js";
 import { mountLockUserSessionHandler } from "./adapters/inbound/fastify/lock-user-session.handler.js";
+import { mountLogoutUserSessionHandler } from "./adapters/inbound/fastify/logout-user-session.handler.js";
 import {
   type AuthorizationMiddleware,
   makeAuthorizationMiddleware,
@@ -37,6 +38,7 @@ import { makeGetSessionUseCase } from "./application/use-cases/get-session.use-c
 import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-case.js";
 import { makeInvalidateSessionTokenCacheUseCase } from "./application/use-cases/invalidate-session-token-cache.js";
 import { makeLockUserSessionUseCase } from "./application/use-cases/lock-user-session.use-case.js";
+import { makeLogoutUserSessionUseCase } from "./application/use-cases/logout-user-session.use-case.js";
 import { makeReleaseUserSessionLockUseCase } from "./application/use-cases/release-user-session-lock.use-case.js";
 import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-event.js";
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
@@ -289,6 +291,12 @@ const createUseCases = (
       platformInternalPort: adapters.platformInternalAdapter,
     });
 
+  const logoutUserSessionUseCase = makeLogoutUserSessionUseCase({
+    authEventPort: adapters.authEventServiceBusAdapter,
+    invalidateSessionTokenCacheUseCase,
+    invalidatePreviousUserStateUseCase,
+  });
+
   const lockUserSessionUseCase = makeLockUserSessionUseCase({
     lockedProfilesPort: adapters.lockedProfilesAdapter,
     notificationPort: adapters.notificationStorageQueueAdapter,
@@ -320,6 +328,7 @@ const createUseCases = (
   });
 
   return {
+    logoutUserSessionUseCase,
     lockUserSessionUseCase,
     releaseUserSessionLockUseCase,
     technicalLockUserSessionUseCase,
@@ -364,6 +373,7 @@ const mountRoutes = ({
   server: FastifyInstance;
   useCases: ReturnType<typeof createUseCases>;
 }) => {
+  mountLogoutUserSessionHandler(server, useCases.logoutUserSessionUseCase);
   mountLockUserSessionHandler(
     server,
     useCases.lockUserSessionUseCase,
