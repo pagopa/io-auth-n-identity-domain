@@ -3,8 +3,6 @@ info:
   description: Internal API exposed by io-session-manager-internal-oi to manage user sessions and locks.
   title: IO Session Manager Internal OneIdentity API
   version: 0.1.0
-servers:
-  - url: https://api-app.io.pagopa.it/api/auth/v2
 components:
   securitySchemes:
     ApiKeyAuth:
@@ -12,6 +10,14 @@ components:
       in: header
       name: x-functions-key
   schemas:
+    GetSessionOutputResponse:
+      type: object
+      properties:
+        active:
+          type: boolean
+      required:
+        - active
+      description: Boolean indicating whether the user has an active session.
     ProblemDetails:
       type: object
       properties:
@@ -80,7 +86,55 @@ components:
       required:
         - message
       description: User session logout operation succeeded.
-  parameters: {}
+    GetSessionStateOutputResponse:
+      type: object
+      properties:
+        access_enabled:
+          type: boolean
+        session_info:
+          $ref: "#/components/schemas/SessionInfo"
+      required:
+        - access_enabled
+        - session_info
+      description: The user's access status and active session information.
+    SessionInfo:
+      oneOf:
+        - type: object
+          properties:
+            active:
+              type: boolean
+              enum:
+                - false
+          required:
+            - active
+        - type: object
+          properties:
+            active:
+              type: boolean
+              enum:
+                - true
+            expiration_date:
+              type: string
+              format: date-time
+            type:
+              type: string
+              enum:
+                - LV
+                - LEGACY
+          required:
+            - active
+            - expiration_date
+            - type
+      description: Info about an user session
+  parameters:
+    FiscalCode:
+      schema:
+        type: string
+        pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
+      required: true
+      name: fiscalCode
+      in: path
+      description: The fiscal code of the user.
 paths:
   /sessions/{fiscalCode}:
     get:
@@ -90,25 +144,14 @@ paths:
         - ApiKeyAuth: []
       summary: Get available user info from session
       parameters:
-        - schema:
-            type: string
-            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
-          required: true
-          name: fiscalCode
-          in: path
+        - $ref: "#/components/parameters/FiscalCode"
       responses:
         "200":
           description: Session activity returned successfully.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  active:
-                    type: boolean
-                required:
-                  - active
-                description: Boolean indicating whether the user has an active session.
+                $ref: "#/components/schemas/GetSessionOutputResponse"
         "400":
           description: Missing or invalid fiscal code.
           content:
@@ -135,12 +178,7 @@ paths:
         - ApiKeyAuth: []
       summary: Lock the user authentication for the IO app
       parameters:
-        - schema:
-            type: string
-            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
-          required: true
-          name: fiscalCode
-          in: path
+        - $ref: "#/components/parameters/FiscalCode"
       requestBody:
         required: true
         content:
@@ -182,12 +220,7 @@ paths:
         - ApiKeyAuth: []
       summary: Lock a user session and delete session data
       parameters:
-        - schema:
-            type: string
-            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
-          required: true
-          name: fiscalCode
-          in: path
+        - $ref: "#/components/parameters/FiscalCode"
       responses:
         "200":
           description: Lock created.
@@ -220,12 +253,7 @@ paths:
         - ApiKeyAuth: []
       summary: Remove a lock to a user session
       parameters:
-        - schema:
-            type: string
-            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
-          required: true
-          name: fiscalCode
-          in: path
+        - $ref: "#/components/parameters/FiscalCode"
       responses:
         "200":
           description: Lock removed.
@@ -259,12 +287,7 @@ paths:
         - ApiKeyAuth: []
       summary: Unlock a user for the IO app
       parameters:
-        - schema:
-            type: string
-            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
-          required: true
-          name: fiscalCode
-          in: path
+        - $ref: "#/components/parameters/FiscalCode"
       requestBody:
         required: true
         content:
@@ -300,12 +323,7 @@ paths:
         - ApiKeyAuth: []
       summary: Delete user session and invalidate lollipop data
       parameters:
-        - schema:
-            type: string
-            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
-          required: true
-          name: fiscalCode
-          in: path
+        - $ref: "#/components/parameters/FiscalCode"
       responses:
         "200":
           description: User session deleted and lollipop data invalidated.
@@ -338,54 +356,14 @@ paths:
         - ApiKeyAuth: []
       summary: Get User Session State on IO App
       parameters:
-        - schema:
-            type: string
-            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
-          required: true
-          name: fiscalCode
-          in: path
+        - $ref: "#/components/parameters/FiscalCode"
       responses:
         "200":
           description: User session state returned successfully.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  access_enabled:
-                    type: boolean
-                  session_info:
-                    oneOf:
-                      - type: object
-                        properties:
-                          active:
-                            type: boolean
-                            enum:
-                              - false
-                        required:
-                          - active
-                      - type: object
-                        properties:
-                          active:
-                            type: boolean
-                            enum:
-                              - true
-                          expiration_date:
-                            type: string
-                            format: date-time
-                          type:
-                            type: string
-                            enum:
-                              - LV
-                              - LEGACY
-                        required:
-                          - active
-                          - expiration_date
-                          - type
-                required:
-                  - access_enabled
-                  - session_info
-                description: The user's access status and active session information.
+                $ref: "#/components/schemas/GetSessionStateOutputResponse"
         "400":
           description: Missing or invalid fiscal code.
           content:
