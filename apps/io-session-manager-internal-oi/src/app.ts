@@ -25,6 +25,10 @@ import { mountGetSessionStateHandler } from "./adapters/inbound/fastify/get-sess
 import { mountGetSessionHandler } from "./adapters/inbound/fastify/get-session.handler.js";
 import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check.handler.js";
 import { mountLockUserSessionHandler } from "./adapters/inbound/fastify/lock-user-session.handler.js";
+import {
+  type AuthorizationMiddleware,
+  makeAuthorizationMiddleware,
+} from "./adapters/inbound/fastify/middlewares/authorization.middleware.js";
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
@@ -352,29 +356,41 @@ const mountHealthChecks = (
 };
 
 const mountRoutes = ({
+  authorize,
   server,
   useCases,
 }: {
+  authorize: AuthorizationMiddleware;
   server: FastifyInstance;
-  config: Config;
   useCases: ReturnType<typeof createUseCases>;
 }) => {
-  mountLockUserSessionHandler(server, useCases.lockUserSessionUseCase);
+  mountLockUserSessionHandler(
+    server,
+    useCases.lockUserSessionUseCase,
+    authorize,
+  );
   mountReleaseUserSessionLockHandler(
     server,
     useCases.releaseUserSessionLockUseCase,
+    authorize,
   );
   mountTechnicalLockUserSessionHandler(
     server,
     useCases.technicalLockUserSessionUseCase,
+    authorize,
   );
   mountTechnicalUnlockUserSessionHandler(
     server,
     useCases.technicalUnlockUserSessionUseCase,
+    authorize,
   );
 
-  mountGetSessionHandler(server, useCases.getSessionUseCase);
-  mountGetSessionStateHandler(server, useCases.getSessionStateUseCase);
+  mountGetSessionHandler(server, useCases.getSessionUseCase, authorize);
+  mountGetSessionStateHandler(
+    server,
+    useCases.getSessionStateUseCase,
+    authorize,
+  );
 };
 
 export const createApp = async (
@@ -393,8 +409,11 @@ export const createApp = async (
     const useCases = createUseCases(config, logger, adapters);
 
     mountHealthChecks(server, packageInfo, adapters);
-    mountRoutes({ server, config, useCases });
-
+    mountRoutes({
+      authorize: makeAuthorizationMiddleware(config),
+      server,
+      useCases,
+    });
     return { server };
   } catch (error) {
     await lifecycle.cleanupResources();

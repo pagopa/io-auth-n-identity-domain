@@ -104,6 +104,46 @@ Each sub-folder is a workspace.
 
 It contains the _infrastructure-as-code_ project that defines the resources for the project as well as the executuion environments. Database schemas and migrations are defined here too, in case they are needed.
 
+## Session Manager secrets
+
+The production Key Vault secrets for
+[`io-session-manager-oi`](./apps/io-session-manager-oi) and
+[`io-session-manager-internal-oi`](./apps/io-session-manager-internal-oi) are
+defined in the [Session Manager Terraform module](./infra/resources/modules/session_manager/kv_secrets.tf).
+Terraform manages the secret resources, but operators set the real values
+directly in Key Vault.
+
+1. Apply Terraform to create any new secret resources. The write-only `value_wo`
+   argument sets the initial placeholder without persisting its value in
+   Terraform state. Do not pre-create secrets that Terraform is configured to
+   manage.
+2. In Key Vault, create an enabled version of each new secret with the correct
+   value for the environment. Do not put real values in Terraform inputs or
+   read them through a Terraform secret-value data source, which can persist
+   them in state. The Container Apps reference versionless secret URIs.
+3. Deploy the app versions that depend on the new secrets only after their real
+   values are in place. A placeholder may fail startup validation or leave an
+   integration misconfigured.
+
+For rotation, create a new version directly in Key Vault. Leave
+`value_wo_version` unchanged: bumping it tells Terraform to write the configured
+placeholder again.
+
+### Internal Session Manager API keys
+
+Set `ALLOWED_API_KEYS` for [`io-session-manager-internal-oi`](./apps/io-session-manager-internal-oi)
+to a comma-separated list of one or more API keys. Duplicate keys are ignored.
+The service will not start without a valid list. Each business API request must
+send one of those keys as `x-functions-key`; a missing or invalid key returns
+`403 Forbidden` after the request is parsed. Malformed JSON returns `400` before
+authorization runs. The `/api/auth/v2/health/liveness` and
+`/api/auth/v2/health/readiness` probes do not require a key.
+
+In production, store the list in the `sm-int-allowed-api-keys` Key Vault secret.
+Production Bruno requests read one matching key from
+`IO_SESSION_MANAGER_INTERNAL_OI_API_KEY`. The local Docker setup uses
+`sm-internal-local-dev-key`. Never commit real key values.
+
 ## Releases
 
 Releases are handled using [Changeset](https://github.com/changesets/changesets).

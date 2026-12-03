@@ -293,5 +293,10 @@ locals {
     },
   ]
 
-  env_vars_sm_int = []
+  env_vars_sm_int = [
+    {
+      name  = "ALLOWED_API_KEYS"
+      value = azurerm_key_vault_secret.sm_int_allowed_api_keys.versionless_id
+    },
+  ]
 }

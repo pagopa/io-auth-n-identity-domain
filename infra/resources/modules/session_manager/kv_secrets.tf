@@ -117,3 +117,13 @@ resource "azurerm_key_vault_secret" "sm_application_insights_connection_string" 
 
   tags = var.tags
 }
+
+resource "azurerm_key_vault_secret" "sm_int_allowed_api_keys" {
+  name         = "sm-int-allowed-api-keys"
+  key_vault_id = var.key_vault.id
+
+  value_wo         = ""
+  value_wo_version = 1
+
+  tags = var.tags
+}

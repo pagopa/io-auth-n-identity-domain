@@ -18,7 +18,7 @@ let server: FastifyInstance;
 beforeEach(() => {
   useCase.mockReset().mockResolvedValue(ok(undefined));
   server = fastify();
-  mountLockUserSessionHandler(server, useCase);
+  mountLockUserSessionHandler(server, useCase, () => Promise.resolve(ok({})));
 });
 
 afterEach(async () => {
