@@ -1,5 +1,6 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
+import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import type { FastifyInstance } from "fastify";
 
 import type { GetSessionStateUseCase } from "../../../application/use-cases/get-session-state.use-case.js";
@@ -12,6 +13,8 @@ import {
 import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
 
 const GetSessionStateContract = defineRoute({
+  operationId: "getUserSessionState",
+  summary: "Get User Session State on IO App",
   method: "get",
   path: `${BASE_PATH}/sessions/{fiscalCode}/state`,
   request: {
@@ -48,3 +51,5 @@ export const mountGetSessionStateHandler = (
     useCase,
   });
 };
+
+export const getSessionStateRoute: AnyRouteContract = GetSessionStateContract;

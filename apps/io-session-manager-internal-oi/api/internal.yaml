@@ -1,0 +1,351 @@
+openapi: 3.1.0
+info:
+  description: Internal API exposed by io-session-manager-internal-oi to manage user sessions and locks.
+  title: IO Session Manager Internal OneIdentity API
+  version: 0.1.0
+servers:
+  - url: https://api-app.io.pagopa.it/api/auth/v2
+components:
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        detail:
+          type: string
+        status:
+          type: integer
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+      required:
+        - detail
+        - status
+        - title
+        - type
+      description: RFC 7807 Problem Details for HTTP APIs. See https://www.rfc-editor.org/rfc/rfc7807.
+    LockUserSessionInput:
+      type: object
+      properties:
+        unlock_code:
+          type: string
+          minLength: 9
+          maxLength: 9
+          pattern: ^\d+$
+      required:
+        - unlock_code
+      description: Unlock code required to release the user-set lock.
+    TechnicalLockUserSessionOutputResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          enum:
+            - ok
+      required:
+        - message
+      description: User session lock operation succeeded.
+    TechnicalUnlockUserSessionOutputResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          enum:
+            - ok
+      required:
+        - message
+      description: User session unlock operation succeeded.
+    ReleaseUserSessionLockInput:
+      type: object
+      properties:
+        unlock_code:
+          type: string
+          minLength: 9
+          maxLength: 9
+          pattern: ^\d+$
+      description: Unlock code of the lock to release. When omitted, all the open locks are released.
+    LogoutUserSessionOutputResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          enum:
+            - ok
+      required:
+        - message
+      description: User session logout operation succeeded.
+  parameters: {}
+paths:
+  /sessions/{fiscalCode}:
+    get:
+      description: Use this operation if you want to know the state of user session
+      operationId: getSession
+      summary: Get available user info from session
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
+          required: true
+          name: fiscalCode
+          in: path
+      responses:
+        "200":
+          description: Session activity returned successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  active:
+                    type: boolean
+                required:
+                  - active
+                description: Boolean indicating whether the user has an active session.
+        "400":
+          description: Missing or invalid fiscal code.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Error retrieving session activity.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /auth/{fiscalCode}/lock:
+    post:
+      description: Locks the user for the IO app. This is intended to use with ioweb-profile lock functionality.
+      operationId: authLock
+      summary: Lock the user authentication for the IO app
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
+          required: true
+          name: fiscalCode
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LockUserSessionInput"
+      responses:
+        "204":
+          description: Lock created.
+        "400":
+          description: Bad request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: The user lock has been already created.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: There was an error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /sessions/{fiscalCode}/lock:
+    post:
+      description: Use this operation if you want to block a user to log in. The operation succeed if the user is already blocked
+      operationId: lockUserSession
+      summary: Lock a user session and delete session data
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
+          required: true
+          name: fiscalCode
+          in: path
+      responses:
+        "200":
+          description: Lock created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TechnicalLockUserSessionOutputResponse"
+        "400":
+          description: Bad request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: There was an error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      description: Use this operation if you want to unblock a user and re-allow to login. The operation succeed if the user wasn't blocked
+      operationId: unlockUserSession
+      summary: Remove a lock to a user session
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
+          required: true
+          name: fiscalCode
+          in: path
+      responses:
+        "200":
+          description: Lock removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TechnicalUnlockUserSessionOutputResponse"
+        "400":
+          description: Bad request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: There was an error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /auth/{fiscalCode}/release-lock:
+    post:
+      description: Release the user authentication lock for the IO app. This is intended to use with ioweb-profile unlock functionality.
+      operationId: releaseAuthLock
+      summary: Unlock a user for the IO app
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
+          required: true
+          name: fiscalCode
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseUserSessionLockInput"
+      responses:
+        "204":
+          description: Lock successfully released.
+        "400":
+          description: Bad request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Operation forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: There was an error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /sessions/{fiscalCode}/logout:
+    post:
+      description: Use this operation to invalidate the user session and disable the lollipop params to prevent Fast Login token refresh. This is intended to use with ioweb-profile logout functionality.
+      operationId: deleteUserSession
+      summary: Delete user session and invalidate lollipop data
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
+          required: true
+          name: fiscalCode
+          in: path
+      responses:
+        "200":
+          description: User session deleted and lollipop data invalidated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogoutUserSessionOutputResponse"
+        "400":
+          description: Bad request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: There was an error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /sessions/{fiscalCode}/state:
+    get:
+      operationId: getUserSessionState
+      summary: Get User Session State on IO App
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
+          required: true
+          name: fiscalCode
+          in: path
+      responses:
+        "200":
+          description: User session state returned successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_enabled:
+                    type: boolean
+                  session_info:
+                    oneOf:
+                      - type: object
+                        properties:
+                          active:
+                            type: boolean
+                            enum:
+                              - false
+                        required:
+                          - active
+                      - type: object
+                        properties:
+                          active:
+                            type: boolean
+                            enum:
+                              - true
+                          expiration_date:
+                            type: string
+                            format: date-time
+                          type:
+                            type: string
+                            enum:
+                              - LV
+                              - LEGACY
+                        required:
+                          - active
+                          - expiration_date
+                          - type
+                required:
+                  - access_enabled
+                  - session_info
+                description: The user's access status and active session information.
+        "400":
+          description: Missing or invalid fiscal code.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Error retrieving user session state.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"

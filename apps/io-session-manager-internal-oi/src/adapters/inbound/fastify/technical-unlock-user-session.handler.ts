@@ -4,6 +4,7 @@ import {
   ProblemJson,
 } from "@pagopa/hexagonal-core";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
+import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import type { FastifyInstance } from "fastify";
 import z from "zod";
 
@@ -14,6 +15,10 @@ import { TechnicalUnlockUserSessionOutputDto } from "../dtos/technical-unlock-us
 import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
 
 const technicalUnlockUserSessionContract = defineRoute({
+  operationId: "unlockUserSession",
+  summary: "Remove a lock to a user session",
+  description:
+    "Use this operation if you want to unblock a user and re-allow to login. The operation succeed if the user wasn't blocked",
   method: "delete",
   path: `${BASE_PATH}/sessions/{fiscalCode}/lock`,
   request: { path: z.object({ fiscalCode: FiscalCodeSchema }) },
@@ -47,3 +52,6 @@ export const mountTechnicalUnlockUserSessionHandler = (
     useCase,
   });
 };
+
+export const technicalUnlockRoute: AnyRouteContract =
+  technicalUnlockUserSessionContract;

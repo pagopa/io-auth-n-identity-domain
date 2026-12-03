@@ -12,6 +12,7 @@ type HealthCheckType = "liveness" | "readiness";
 
 const healthcheckContract = (type: HealthCheckType) =>
   defineRoute({
+    operationId: type === "liveness" ? "getLiveness" : "getReadiness",
     method: "get",
     path: `${BASE_PATH}/health/${type}`,
     request: {},
