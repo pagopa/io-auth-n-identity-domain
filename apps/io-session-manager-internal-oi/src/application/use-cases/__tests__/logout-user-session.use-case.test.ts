@@ -1,6 +1,6 @@
 import { FiscalCodeSchema, GenericError } from "@pagopa/hexagonal-core";
 import type { InvalidatePreviousUserStateUseCase } from "@pagopa/io-session-manager-core";
-import { err, ok, errAsync, okAsync } from "neverthrow";
+import { err, ok } from "neverthrow";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InvalidateSessionTokenCacheUseCase } from "../invalidate-session-token-cache.js";
@@ -29,9 +29,9 @@ beforeEach(() => {
     callOrder.push("state");
     return ok(undefined);
   });
-  sendEvent.mockReset().mockImplementation(() => {
+  sendEvent.mockReset().mockImplementation(async () => {
     callOrder.push("event");
-    return okAsync(undefined);
+    return ok(undefined);
   });
 });
 
@@ -76,7 +76,7 @@ describe("makeLogoutUserSessionUseCase", () => {
 
   it("returns an error when publishing the logout event fails", async () => {
     const eventError = new GenericError("event publishing failed");
-    sendEvent.mockReturnValueOnce(errAsync(eventError));
+    sendEvent.mockResolvedValueOnce(err(eventError));
 
     expect(await logoutUserSession({ fiscalCode })).toEqual(err(eventError));
   });
