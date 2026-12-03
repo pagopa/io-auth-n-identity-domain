@@ -1,0 +1,41 @@
+import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
+import type { FastifyInstance } from "fastify";
+
+import type { RolloutGetUserLollipopActivationUseCase } from "../../../application/use-cases/rollout-get-user-lollipop-activation.use-case.js";
+import { BASE_PATH } from "../base-path.js";
+import {
+  RolloutGetUserLollipopActivationInputDto,
+  RolloutGetUserLollipopActivationOutputDto,
+} from "../dtos/rollout-get-user-lollipop-activation.dto.js";
+
+import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
+
+const rolloutGetUserLollipopActivationContract = defineRoute({
+  method: "get",
+  path: `${BASE_PATH}/lollipop/{fiscalCode}/activation`,
+  request: { path: RolloutGetUserLollipopActivationInputDto },
+  response: {
+    200: {
+      description: "Lollipop assertion reference returned successfully.",
+      schema: RolloutGetUserLollipopActivationOutputDto,
+    },
+    400: ProblemJson,
+    403: ProblemJson,
+    404: ProblemJson,
+    500: ProblemJson,
+  },
+});
+
+export const mountRolloutGetUserLollipopActivationHandler = (
+  server: FastifyInstance,
+  useCase: RolloutGetUserLollipopActivationUseCase,
+  authorize: AuthorizationMiddleware,
+): void => {
+  mountFastifyRoute(server, {
+    contract: rolloutGetUserLollipopActivationContract,
+    middlewares: [authorize],
+    inputMapper: ({ path }) => path,
+    useCase,
+  });
+};

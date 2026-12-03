@@ -144,6 +144,13 @@ Production Bruno requests read one matching key from
 `IO_SESSION_MANAGER_INTERNAL_OI_API_KEY`. The local Docker setup uses
 `sm-internal-local-dev-key`. Never commit real key values.
 
+### Rollout-only Lollipop activation lookup
+
+`GET /api/auth/v2/lollipop/{fiscalCode}/activation` (`getUserLollipopActivation`)
+requires a valid `x-functions-key` and returns `{ "assertionRef": "..." }`.
+It returns `404` when no activation is found. Remove this endpoint after the
+rollout.
+
 ## Releases
 
 Releases are handled using [Changeset](https://github.com/changesets/changesets).
