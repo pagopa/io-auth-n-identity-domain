@@ -2,7 +2,7 @@ import { FiscalCodeSchema, NonEmptyStringSchema } from "@pagopa/hexagonal-core";
 import { z } from "zod";
 
 import { HttpUrlCodec } from "../../../utils/codec/url.js";
-import { commaSeparatedSetOf } from "../../../utils/set-from-separated-string.js";
+import { commaSeparatedSetOf } from "@pagopa/io-auth-n-identity-domain";
 
 const OptionalUatCredentialSchema = NonEmptyStringSchema.or(
   z.literal("").transform(() => undefined),
