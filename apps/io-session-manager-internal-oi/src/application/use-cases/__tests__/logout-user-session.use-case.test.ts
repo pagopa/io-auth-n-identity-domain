@@ -1,21 +1,19 @@
 import { FiscalCodeSchema, GenericError } from "@pagopa/hexagonal-core";
-import type {
-  AuthEventPort,
-  InvalidatePreviousUserStateUseCase,
-} from "@pagopa/io-session-manager-core";
+import type { InvalidatePreviousUserStateUseCase } from "@pagopa/io-session-manager-core";
 import { err, ok, errAsync, okAsync } from "neverthrow";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InvalidateSessionTokenCacheUseCase } from "../invalidate-session-token-cache.js";
+import type { SendLogoutEventUseCase } from "../send-logout-event.js";
 import { makeLogoutUserSessionUseCase } from "../logout-user-session.use-case.js";
 
 const fiscalCode = FiscalCodeSchema.parse("ISPXNB32R82Y766D");
-const sendEvent = vi.fn<AuthEventPort["sendEvent"]>();
+const sendEvent = vi.fn<SendLogoutEventUseCase>();
 const invalidatePreviousUserState = vi.fn<InvalidatePreviousUserStateUseCase>();
 const invalidateSessionTokenCache = vi.fn<InvalidateSessionTokenCacheUseCase>();
 const logoutUserSession = makeLogoutUserSessionUseCase({
   invalidateSessionTokenCacheUseCase: invalidateSessionTokenCache,
-  authEventPort: { sendEvent },
+  sendLogoutEventUseCase: sendEvent,
   invalidatePreviousUserStateUseCase: invalidatePreviousUserState,
 });
 

@@ -4,13 +4,11 @@ import {
   type UseCase,
 } from "@pagopa/hexagonal-core";
 import type { AuthEvent } from "@pagopa/io-auth-n-identity-session";
-import type {
-  AuthEventPort,
-  InvalidatePreviousUserStateUseCase,
-} from "@pagopa/io-session-manager-core";
-import { err, ok } from "neverthrow";
+import type { InvalidatePreviousUserStateUseCase } from "@pagopa/io-session-manager-core";
+import { err } from "neverthrow";
 
 import type { InvalidateSessionTokenCacheUseCase } from "./invalidate-session-token-cache.js";
+import type { SendLogoutEventUseCase } from "./send-logout-event.js";
 
 type LogoutUserSessionInput = {
   fiscalCode: FiscalCode;
@@ -18,9 +16,9 @@ type LogoutUserSessionInput = {
 type LogoutEvent = Extract<AuthEvent, { eventType: "logout" }>;
 
 type LogoutUserSessionDeps = {
-  authEventPort: AuthEventPort;
   invalidatePreviousUserStateUseCase: InvalidatePreviousUserStateUseCase;
   invalidateSessionTokenCacheUseCase: InvalidateSessionTokenCacheUseCase;
+  sendLogoutEventUseCase: SendLogoutEventUseCase;
 };
 
 export type LogoutUserSessionUseCase = UseCase<
@@ -50,6 +48,5 @@ export const makeLogoutUserSessionUseCase =
       scenario: "web",
       ts: new Date(),
     };
-    const eventResult = await deps.authEventPort.sendEvent(logoutEvent);
-    return eventResult.isErr() ? err(eventResult.error) : ok(undefined);
+    return deps.sendLogoutEventUseCase(logoutEvent);
   };

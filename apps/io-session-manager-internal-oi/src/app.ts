@@ -292,7 +292,7 @@ const createUseCases = (
     });
 
   const logoutUserSessionUseCase = makeLogoutUserSessionUseCase({
-    authEventPort: adapters.authEventServiceBusAdapter,
+    sendLogoutEventUseCase,
     invalidateSessionTokenCacheUseCase,
     invalidatePreviousUserStateUseCase,
   });
