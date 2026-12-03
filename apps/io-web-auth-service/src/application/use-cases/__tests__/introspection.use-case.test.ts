@@ -51,7 +51,6 @@ describe("introspection use case", () => {
 
     expect(result._unsafeUnwrap()).toEqual({
       active: true,
-      user: aVerifiedSession.user,
     });
     expect(sessionPort.check).toHaveBeenCalledExactlyOnceWith(aToken);
     expect(sessionBlacklistPort.isBlacklisted).toHaveBeenCalledExactlyOnceWith(

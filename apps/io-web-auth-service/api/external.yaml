@@ -47,33 +47,8 @@ components:
           enum:
             - true
           description: "Always `true`: the session token is valid."
-        user:
-          type: object
-          properties:
-            name:
-              type: string
-              minLength: 1
-            family_name:
-              type: string
-              minLength: 1
-            fiscal_number:
-              type: string
-              pattern: ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i
-            spid_level:
-              type: string
-              enum:
-                - https://www.spid.gov.it/SpidL1
-                - https://www.spid.gov.it/SpidL2
-                - https://www.spid.gov.it/SpidL3
-          required:
-            - name
-            - family_name
-            - fiscal_number
-            - spid_level
-          description: The user data carried by the session token.
       required:
         - active
-        - user
       description: Introspection result of a valid session token.
     IntrospectInactiveResponse:
       type: object

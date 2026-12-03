@@ -1,9 +1,7 @@
 import {
   AuthenticationError,
-  FiscalCode,
   ForbiddenError,
   GenericError,
-  NonEmptyString,
 } from "@pagopa/hexagonal-core";
 import fastify from "fastify";
 import { err, ok } from "neverthrow";
@@ -14,13 +12,6 @@ import {
   type IntrospectHandlerDeps,
   mountIntrospectHandler,
 } from "../introspect.handler.js";
-
-const aUser = {
-  name: "Mario" as NonEmptyString,
-  family_name: "Rossi" as NonEmptyString,
-  fiscal_number: "AAAAAA00A00A000A" as FiscalCode,
-  spid_level: "https://www.spid.gov.it/SpidL2" as const,
-};
 
 describe("introspect handler", () => {
   const introspectionUseCase =
@@ -40,9 +31,7 @@ describe("introspect handler", () => {
   });
 
   it("maps the body token to the use case input and returns the active response", async () => {
-    introspectionUseCase.mockResolvedValueOnce(
-      ok({ active: true, user: aUser }),
-    );
+    introspectionUseCase.mockResolvedValueOnce(ok({ active: true }));
 
     const response = await inject({ token: "a-token" });
 
@@ -50,7 +39,7 @@ describe("introspect handler", () => {
       token: "a-token",
     });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ active: true, user: aUser });
+    expect(response.json()).toEqual({ active: true });
   });
 
   it("returns 403 with active=false for a forbidden error", async () => {

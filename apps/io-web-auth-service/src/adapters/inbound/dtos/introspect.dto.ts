@@ -16,9 +16,6 @@ export const IntrospectActiveResponseDTO = z
     active: z.literal(true).meta({
       description: "Always `true`: the session token is valid.",
     }),
-    user: ActiveSessionSchema.meta({
-      description: "The user data carried by the session token.",
-    }),
   })
   .meta({
     id: "IntrospectActiveResponse",

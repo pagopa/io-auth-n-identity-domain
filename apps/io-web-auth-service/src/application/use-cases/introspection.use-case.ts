@@ -7,7 +7,6 @@ import {
 } from "@pagopa/hexagonal-core";
 import { err, ok } from "neverthrow";
 
-import { ActiveSession } from "../../domain/entitites/active-session.entity.js";
 import { SessionBlacklistPort } from "../../domain/ports/outbound/session-blacklist.port.js";
 import { SessionPort } from "../../domain/ports/outbound/session.port.js";
 
@@ -22,7 +21,6 @@ export type IntrospectionDeps = {
 
 export type IntrospectionOutput = {
   readonly active: true;
-  readonly user: ActiveSession;
 };
 
 export const makeIntrospectionUseCase =
@@ -38,7 +36,7 @@ export const makeIntrospectionUseCase =
     if (checkResult.isErr()) {
       return err(checkResult.error);
     }
-    const { metadata, user } = checkResult.value;
+    const { metadata } = checkResult.value;
 
     const blacklistResult = await deps.sessionBlacklistPort.isBlacklisted(
       metadata.id,
@@ -50,5 +48,5 @@ export const makeIntrospectionUseCase =
       return err(new ForbiddenError());
     }
 
-    return ok({ active: true, user });
+    return ok({ active: true });
   };
