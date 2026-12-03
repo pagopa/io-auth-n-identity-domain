@@ -76,6 +76,11 @@ const built = buildOpenApiDocument({
       title: "IO Session Manager Internal OneIdentity API",
       version: "0.1.0",
     },
+    servers: [
+      {
+        url: `https://io-p-itn-auth-sm-int-ca-01.orangepond-67897535.italynorth.azurecontainerapps.io${BASE_PATH}`,
+      },
+    ],
   },
   registerComponents: (registry) => {
     registry.registerComponent("securitySchemes", "ApiKeyAuth", {

@@ -3,6 +3,8 @@ info:
   description: Internal API exposed by io-session-manager-internal-oi to manage user sessions and locks.
   title: IO Session Manager Internal OneIdentity API
   version: 0.1.0
+servers:
+  - url: https://io-p-itn-auth-sm-int-ca-01.orangepond-67897535.italynorth.azurecontainerapps.io/api/auth/v2
 components:
   securitySchemes:
     ApiKeyAuth:
