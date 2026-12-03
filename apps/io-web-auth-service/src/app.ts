@@ -21,7 +21,10 @@ import { AuxiliaryDataRedisAdapter } from "./adapters/outbound/auxiliary-data.ad
 import { InMemoryOidcConfigAdapter } from "./adapters/outbound/in-memory-oidc-config.adapter.js";
 import { JwtSessionAdapter } from "./adapters/outbound/jwt-session.js";
 import { OpenIdClientAdapter } from "./adapters/outbound/openid-client.adapter.js";
-import { RedisSessionBlacklistAdapter } from "./adapters/outbound/redis-session-blacklist.adapter.js";
+import {
+  BlacklistEntrySchema,
+  RedisSessionBlacklistAdapter,
+} from "./adapters/outbound/redis-session-blacklist.adapter.js";
 import { makeActivateUserSessionUseCase } from "./application/use-cases/activate-user-session.use-case.js";
 import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-case.js";
 import { makeIntrospectionUseCase } from "./application/use-cases/introspection.use-case.js";
@@ -188,7 +191,7 @@ const createAdapters = async (
   );
 
   const sessionBlacklistAdapter = new RedisSessionBlacklistAdapter(
-    clients.redisClient,
+    new RedisObjectWrapper(clients.redisClient, BlacklistEntrySchema),
   );
 
   return {
