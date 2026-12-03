@@ -1,6 +1,6 @@
 {
   "name": "@pagopa/io-session-manager-core",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "license": "MIT",
   "type": "module",
   "files": [
