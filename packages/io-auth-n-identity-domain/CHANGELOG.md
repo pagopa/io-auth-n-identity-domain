@@ -1,5 +1,11 @@
 # @pagopa/io-auth-n-identity-domain
 
+## 0.10.1
+
+### Patch Changes
+
+- 727f72e: fix missing export of utility
+
 ## 0.10.0
 
 ### Minor Changes

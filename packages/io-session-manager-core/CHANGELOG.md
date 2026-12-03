@@ -1,5 +1,13 @@
 # @pagopa/io-session-manager-core
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [727f72e]
+  - @pagopa/io-auth-n-identity-domain@0.10.1
+  - @pagopa/io-auth-n-identity-session@0.13.5
+
 ## 0.6.2
 
 ### Patch Changes
