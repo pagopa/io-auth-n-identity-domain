@@ -1,5 +1,11 @@
 # @pagopa/io-auth-n-identity-domain
 
+## 0.10.0
+
+### Minor Changes
+
+- f7a68b4: Added set from separated string utilities
+
 ## 0.9.0
 
 ### Minor Changes
