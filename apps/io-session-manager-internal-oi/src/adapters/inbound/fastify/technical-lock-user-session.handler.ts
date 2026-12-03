@@ -22,6 +22,7 @@ const technicalLockUserSessionContract = defineRoute({
   method: "post",
   path: `${BASE_PATH}/sessions/{fiscalCode}/lock`,
   request: { path: z.object({ fiscalCode: FiscalCodeSchema }) },
+  security: [{ ApiKeyAuth: [] }],
   response: {
     200: {
       description: "Lock created.",

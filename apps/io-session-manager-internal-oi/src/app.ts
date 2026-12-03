@@ -373,7 +373,11 @@ const mountRoutes = ({
   server: FastifyInstance;
   useCases: ReturnType<typeof createUseCases>;
 }) => {
-  mountLogoutUserSessionHandler(server, useCases.logoutUserSessionUseCase);
+  mountLogoutUserSessionHandler(
+    server,
+    useCases.logoutUserSessionUseCase,
+    authorize,
+  );
   mountLockUserSessionHandler(
     server,
     useCases.lockUserSessionUseCase,

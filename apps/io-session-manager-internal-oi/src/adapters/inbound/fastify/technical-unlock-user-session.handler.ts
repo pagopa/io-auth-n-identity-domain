@@ -22,6 +22,7 @@ const technicalUnlockUserSessionContract = defineRoute({
   method: "delete",
   path: `${BASE_PATH}/sessions/{fiscalCode}/lock`,
   request: { path: z.object({ fiscalCode: FiscalCodeSchema }) },
+  security: [{ ApiKeyAuth: [] }],
   response: {
     200: {
       description: "Lock removed.",

@@ -25,6 +25,7 @@ const releaseUserSessionLockContract = defineRoute({
     path: z.object({ fiscalCode: FiscalCodeSchema }),
     body: ReleaseUserSessionLockInputDto,
   },
+  security: [{ ApiKeyAuth: [] }],
   response: {
     204: { description: "Lock successfully released.", schema: z.void() },
     400: { description: "Bad request.", schema: ProblemJson },

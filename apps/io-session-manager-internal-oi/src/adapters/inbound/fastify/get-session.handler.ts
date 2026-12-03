@@ -22,6 +22,7 @@ const GetSessionContract = defineRoute({
   request: {
     path: GetSessionInputDTO,
   },
+  security: [{ ApiKeyAuth: [] }],
   response: {
     200: {
       description: "Session activity returned successfully.",
@@ -39,20 +40,19 @@ const GetSessionContract = defineRoute({
   },
 });
 
-export const mountGetSessionHandler =
-  (
-    server: FastifyInstance,
-    useCase: GetSessionUseCase,
-    authorize: AuthorizationMiddleware,
-  ): void => {
-    mountFastifyRoute(server, {
-      contract: GetSessionContract,
-      middlewares: [authorize],
-      inputMapper: (req) => ({
-        fiscalCode: req.path.fiscalCode,
-      }),
-      useCase,
-    });
-  };
+export const mountGetSessionHandler = (
+  server: FastifyInstance,
+  useCase: GetSessionUseCase,
+  authorize: AuthorizationMiddleware,
+): void => {
+  mountFastifyRoute(server, {
+    contract: GetSessionContract,
+    middlewares: [authorize],
+    inputMapper: (req) => ({
+      fiscalCode: req.path.fiscalCode,
+    }),
+    useCase,
+  });
+};
 
 export const getSessionRoute: AnyRouteContract = GetSessionContract;

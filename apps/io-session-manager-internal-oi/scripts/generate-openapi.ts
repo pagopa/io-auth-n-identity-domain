@@ -79,6 +79,13 @@ const document = {
       },
       servers: [{ url: `https://api-app.io.pagopa.it${BASE_PATH}` }],
     },
+    registerComponents: (registry) => {
+      registry.registerComponent("securitySchemes", "ApiKeyAuth", {
+        type: "apiKey",
+        in: "header",
+        name: "x-functions-key",
+      });
+    },
     routes: ROUTES.map(withBodylessNoContent).map(stripBasePath),
   }),
   webhooks: undefined, // Route contracts declare no webhooks; keep the key absent so APIM import doesn't reject an empty object.

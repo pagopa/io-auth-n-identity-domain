@@ -12,6 +12,8 @@ import type { LogoutUserSessionUseCase } from "../../../application/use-cases/lo
 import { BASE_PATH } from "../base-path.js";
 import { LogoutUserSessionOutputDto } from "../dtos/logout-user-session.dto.js";
 
+import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
+
 const logoutUserSessionContract = defineRoute({
   operationId: "deleteUserSession",
   summary: "Delete user session and invalidate lollipop data",
@@ -20,6 +22,7 @@ const logoutUserSessionContract = defineRoute({
   method: "post",
   path: `${BASE_PATH}/sessions/{fiscalCode}/logout`,
   request: { path: z.object({ fiscalCode: FiscalCodeSchema }) },
+  security: [{ ApiKeyAuth: [] }],
   response: {
     200: {
       description: "User session deleted and lollipop data invalidated.",
@@ -27,6 +30,10 @@ const logoutUserSessionContract = defineRoute({
     },
     400: {
       description: "Bad request.",
+      schema: ProblemJson,
+    },
+    403: {
+      description: "Operation forbidden.",
       schema: ProblemJson,
     },
     500: {
@@ -39,9 +46,11 @@ const logoutUserSessionContract = defineRoute({
 export const mountLogoutUserSessionHandler = (
   server: FastifyInstance,
   useCase: LogoutUserSessionUseCase,
+  authorize: AuthorizationMiddleware,
 ): void => {
   mountFastifyRoute(server, {
     contract: logoutUserSessionContract,
+    middlewares: [authorize],
     inputMapper: ({ path: { fiscalCode } }) => ({ fiscalCode }),
     outputMapper: () => ({ message: "ok" as const }),
     useCase,

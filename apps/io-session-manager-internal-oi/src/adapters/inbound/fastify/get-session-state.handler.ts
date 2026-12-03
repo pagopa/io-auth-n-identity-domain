@@ -20,6 +20,7 @@ const GetSessionStateContract = defineRoute({
   request: {
     path: GetSessionStateInputDTO,
   },
+  security: [{ ApiKeyAuth: [] }],
   response: {
     200: {
       description: "User session state returned successfully.",
