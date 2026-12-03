@@ -1,0 +1,24 @@
+meta {
+  name: Readiness
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{IO_SESSION_MANAGER_INTERNAL_OI_BASE_URL}}/api/auth/v2/health/readiness
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  if (bru.getEnvName() === "Production") {
+    const url = new URL(bru.interpolate(req.getUrl()));
+    const containerUrl = bru.interpolate("{{process.env.IO_SESSION_MANAGER_OI_CONTAINER_APPLICATION_URL}}");
+    req.setUrl(new URL(url.pathname, containerUrl).toString());
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
