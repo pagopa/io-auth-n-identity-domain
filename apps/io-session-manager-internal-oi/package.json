@@ -17,7 +17,8 @@
     "lint:check": "eslint .",
     "start": "node --import ./dist/instrumentation.js dist/main.js",
     "test": "vitest run -c ./vite.config.mts",
-    "test:coverage": "vitest run --coverage -c ./vite.config.mts"
+    "test:coverage": "vitest run --coverage -c ./vite.config.mts",
+    "generate:clients": "openapi-ts"
   },
   "dependencies": {
     "@azure/cosmos": "catalog:",
@@ -42,6 +43,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@hey-api/openapi-ts": "catalog:",
     "@pagopa/typescript-config-node22": "workspace:^",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",

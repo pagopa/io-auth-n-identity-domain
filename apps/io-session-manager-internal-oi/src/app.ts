@@ -4,6 +4,7 @@ import { DefaultAzureCredential } from "@azure/identity";
 import { ServiceBusClient } from "@azure/service-bus";
 import { QueueServiceClient } from "@azure/storage-queue";
 import { TableClientWrapper } from "@pagopa/azure-sdk/data-tables";
+import { FiscalCodeSchema } from "@pagopa/hexagonal-core";
 import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import {
   LollipopActivationCosmosAdapter,
@@ -21,9 +22,12 @@ import {
 } from "@pagopa/io-session-manager-core";
 import fastify, { type FastifyInstance } from "fastify";
 
+import { LockUserSessionInputDto } from "./adapters/inbound/dtos/lock-user-session.dto.js";
+import { ReleaseUserSessionLockInputDto } from "./adapters/inbound/dtos/release-user-session-lock.dto.js";
 import { mountGetSessionStateHandler } from "./adapters/inbound/fastify/get-session-state.handler.js";
 import { mountGetSessionHandler } from "./adapters/inbound/fastify/get-session.handler.js";
 import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check.handler.js";
+import { createFiscalCodeWhitelistRolloutHook } from "./adapters/inbound/fastify/hooks/index.js";
 import { mountLockUserSessionHandler } from "./adapters/inbound/fastify/lock-user-session.handler.js";
 import {
   type AuthorizationMiddleware,
@@ -32,6 +36,7 @@ import {
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
+import { createIoSessionManagerInternalAdapter } from "./adapters/outbound/io-session-manager-internal.adapter.js";
 import { makeGetSessionStateUseCase } from "./application/use-cases/get-session-state.use-case.js";
 import { makeGetSessionUseCase } from "./application/use-cases/get-session.use-case.js";
 import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-case.js";
@@ -41,6 +46,7 @@ import { makeReleaseUserSessionLockUseCase } from "./application/use-cases/relea
 import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-event.js";
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
+import type { LegacySessionManagerInternalPort } from "./domain/ports/outbound/legacy-session-manager-internal.port.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
 
 const CLEANUP_TIMEOUT_MS = 2_000;
@@ -247,6 +253,11 @@ const createAdapters = (
     ),
   );
 
+  const sessionManagerInternalAdapter = createIoSessionManagerInternalAdapter({
+    baseUrl: new URL(config.SESSION_MANAGER_INTERNAL_API_URL),
+    apiKey: config.SESSION_MANAGER_INTERNAL_API_KEY,
+  });
+
   return {
     lockedProfilesAdapter,
     authEventServiceBusAdapter,
@@ -256,6 +267,7 @@ const createAdapters = (
     platformInternalAdapter,
     sessionCosmosAdapter,
     technicalLockedProfilesAdapter,
+    sessionManagerInternalAdapter,
   };
 };
 
@@ -359,38 +371,109 @@ const mountRoutes = ({
   authorize,
   server,
   useCases,
+  fiscalCodeWhitelistRolloutHook,
+  sessionManagerInternal,
 }: {
   authorize: AuthorizationMiddleware;
   server: FastifyInstance;
   useCases: ReturnType<typeof createUseCases>;
+  sessionManagerInternal: LegacySessionManagerInternalPort;
+  fiscalCodeWhitelistRolloutHook: ReturnType<
+    typeof createFiscalCodeWhitelistRolloutHook
+  >;
 }) => {
-  mountLockUserSessionHandler(
-    server,
-    useCases.lockUserSessionUseCase,
-    authorize,
-  );
-  mountReleaseUserSessionLockHandler(
-    server,
-    useCases.releaseUserSessionLockUseCase,
-    authorize,
-  );
-  mountTechnicalLockUserSessionHandler(
-    server,
-    useCases.technicalLockUserSessionUseCase,
-    authorize,
-  );
-  mountTechnicalUnlockUserSessionHandler(
-    server,
-    useCases.technicalUnlockUserSessionUseCase,
-    authorize,
-  );
+  server.register((scope, _options, done) => {
+    scope.addHook(
+      "preHandler",
+      fiscalCodeWhitelistRolloutHook({
+        bodySchema: LockUserSessionInputDto,
+        successStatus: 204,
+        route: (fiscalCode, body) =>
+          sessionManagerInternal.authLock(fiscalCode, body),
+      }),
+    );
+    mountLockUserSessionHandler(
+      scope,
+      useCases.lockUserSessionUseCase,
+      authorize,
+    );
+    done();
+  });
 
-  mountGetSessionHandler(server, useCases.getSessionUseCase, authorize);
-  mountGetSessionStateHandler(
-    server,
-    useCases.getSessionStateUseCase,
-    authorize,
-  );
+  server.register((scope, _options, done) => {
+    scope.addHook(
+      "preHandler",
+      fiscalCodeWhitelistRolloutHook({
+        bodySchema: ReleaseUserSessionLockInputDto,
+        successStatus: 204,
+        route: (fiscalCode, body) =>
+          sessionManagerInternal.releaseAuthLock(fiscalCode, body),
+      }),
+    );
+    mountReleaseUserSessionLockHandler(
+      scope,
+      useCases.releaseUserSessionLockUseCase,
+      authorize,
+    );
+    done();
+  });
+
+  server.register((scope, _options, done) => {
+    scope.addHook(
+      "preHandler",
+      fiscalCodeWhitelistRolloutHook({
+        route: (fiscalCode) =>
+          sessionManagerInternal.lockUserSession(fiscalCode),
+      }),
+    );
+    mountTechnicalLockUserSessionHandler(
+      scope,
+      useCases.technicalLockUserSessionUseCase,
+      authorize,
+    );
+    done();
+  });
+  server.register((scope, _options, done) => {
+    scope.addHook(
+      "preHandler",
+      fiscalCodeWhitelistRolloutHook({
+        route: (fiscalCode) =>
+          sessionManagerInternal.unlockUserSession(fiscalCode),
+      }),
+    );
+    mountTechnicalUnlockUserSessionHandler(
+      scope,
+      useCases.technicalUnlockUserSessionUseCase,
+      authorize,
+    );
+    done();
+  });
+
+  server.register((scope, _options, done) => {
+    scope.addHook(
+      "preHandler",
+      fiscalCodeWhitelistRolloutHook({
+        route: (fiscalCode) => sessionManagerInternal.getSession(fiscalCode),
+      }),
+    );
+    mountGetSessionHandler(scope, useCases.getSessionUseCase, authorize);
+    done();
+  });
+  server.register((scope, _options, done) => {
+    scope.addHook(
+      "preHandler",
+      fiscalCodeWhitelistRolloutHook({
+        route: (fiscalCode) =>
+          sessionManagerInternal.getUserSessionState(fiscalCode),
+      }),
+    );
+    mountGetSessionStateHandler(
+      scope,
+      useCases.getSessionStateUseCase,
+      authorize,
+    );
+    done();
+  });
 };
 
 export const createApp = async (
@@ -413,6 +496,10 @@ export const createApp = async (
       authorize: makeAuthorizationMiddleware(config),
       server,
       useCases,
+      sessionManagerInternal: adapters.sessionManagerInternalAdapter,
+      fiscalCodeWhitelistRolloutHook: createFiscalCodeWhitelistRolloutHook([
+        FiscalCodeSchema.parse("AAAAAA00A00A000B"),
+      ]),
     });
     return { server };
   } catch (error) {

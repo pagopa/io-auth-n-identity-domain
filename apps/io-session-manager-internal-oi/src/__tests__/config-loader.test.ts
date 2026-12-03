@@ -13,6 +13,8 @@ const sharedEnvironment = {
   PORT: "8080",
   PLATFORM_PROXY_API_URL: "http://localhost:3009/",
   PLATFORM_PROXY_API_BASE_PATH: "/api/platform-internal/v1",
+  SESSION_MANAGER_INTERNAL_API_URL: "http://legacy:7071/api/v1",
+  SESSION_MANAGER_INTERNAL_API_KEY: "test-key",
   AUTH_SESSIONS_TOPIC_NAME: "auth-sessions",
   COSMOSDB_NAME: "io-auth-SM",
   COSMOSDB_SESSION_TOKEN_CONTAINER_NAME: "session-tokens",
@@ -69,6 +71,9 @@ describe("createConfigLoader", () => {
       ...baseEnvironment,
       ALLOWED_API_KEYS: new Set(["test-key-one", "test-key-two"]),
       PLATFORM_PROXY_API_URL: new URL(baseEnvironment.PLATFORM_PROXY_API_URL),
+      SESSION_MANAGER_INTERNAL_API_URL: new URL(
+        baseEnvironment.SESSION_MANAGER_INTERNAL_API_URL,
+      ),
       PORT: 8080,
     });
   });
@@ -87,6 +92,9 @@ describe("createConfigLoader", () => {
       ALLOWED_API_KEYS: new Set(["test-key-one", "test-key-two"]),
       PLATFORM_PROXY_API_URL: new URL(
         productionEnvironment.PLATFORM_PROXY_API_URL,
+      ),
+      SESSION_MANAGER_INTERNAL_API_URL: new URL(
+        productionEnvironment.SESSION_MANAGER_INTERNAL_API_URL,
       ),
       PORT: 3000,
     });
@@ -118,6 +126,10 @@ describe("createConfigLoader", () => {
     { HOST: undefined },
     { PORT: undefined },
     { NODE_ENV: undefined },
+    { SESSION_MANAGER_INTERNAL_API_URL: undefined },
+    { SESSION_MANAGER_INTERNAL_API_URL: "not-a-url" },
+    { SESSION_MANAGER_INTERNAL_API_KEY: undefined },
+    { SESSION_MANAGER_INTERNAL_API_KEY: "" },
   ])("reports invalid configuration: %j", (environment) => {
     const result = createConfigLoader(ConfigSchema, {
       environment: { ...baseEnvironment, ...environment },

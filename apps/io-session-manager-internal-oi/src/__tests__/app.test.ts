@@ -25,7 +25,8 @@ import { mountHealthCheckHandler } from "../adapters/inbound/fastify/health-chec
 import { createApp } from "../app.js";
 import { ConfigSchema } from "../domain/value-objects/configs/index.js";
 
-const fiscalCode = FiscalCodeSchema.parse("ISPXNB32R82Y766D");
+// Match the application's current whitelist to exercise the OI handlers.
+const fiscalCode = FiscalCodeSchema.parse("AAAAAA00A00A000B");
 
 vi.mock(
   "../adapters/inbound/fastify/health-check.handler.js",
@@ -47,6 +48,8 @@ const config = ConfigSchema.parse({
   NODE_ENV: "development",
   PLATFORM_PROXY_API_URL: "http://localhost:3009",
   PLATFORM_PROXY_API_BASE_PATH: "/api/platform-internal/v1",
+  SESSION_MANAGER_INTERNAL_API_URL: "http://legacy:7071/api/v1",
+  SESSION_MANAGER_INTERNAL_API_KEY: "test-key",
   AUTH_SESSIONS_TOPIC_NAME: "auth-sessions",
   SERVICE_BUS_CONNECTION_STRING:
     "Endpoint=sb://localhost/;SharedAccessKeyName=Root;SharedAccessKey=key",
@@ -79,6 +82,7 @@ const authorizationHeaders = { "x-functions-key": "primary-test-key" };
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 beforeEach(() => {
@@ -242,6 +246,83 @@ describe("createApp", () => {
       await server.close();
     }
   });
+
+  it.each([
+    { method: "GET", path: "", status: 200, response: { active: false } },
+    {
+      method: "GET",
+      path: "/state",
+      status: 200,
+      response: { access_enabled: true, session_info: { active: false } },
+    },
+    { method: "POST", path: "/lock", status: 200, response: { message: "ok" } },
+    { method: "DELETE", path: "/lock", status: 200, response: { message: "ok" } },
+  ] as const)(
+    "delegates non-whitelisted $method sessions$path to legacy",
+    async ({ method, path, status, response: body }) => {
+      const legacyFiscalCode = "SPNDNL80R13C555X";
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        Response.json(body, { status }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const { server } = await createTestApp();
+      try {
+        const response = await server.inject({
+          method,
+          url: `/api/auth/v2/sessions/${legacyFiscalCode}${path}`,
+        });
+
+        expect(response.statusCode).toBe(status);
+        expect(response.json()).toEqual(body);
+        expect(fetchMock).toHaveBeenCalledOnce();
+        const request = fetchMock.mock.calls[0]?.[0];
+        if (!(request instanceof Request)) {
+          throw new Error("Expected a legacy client request");
+        }
+        expect(request.url).toBe(
+          `http://legacy:7071/api/v1/sessions/${legacyFiscalCode}${path}`,
+        );
+        expect(request.method).toBe(method);
+        expect(SessionCosmosAdapter.prototype.findActiveSession).not.toHaveBeenCalled();
+      } finally {
+        await server.close();
+      }
+    },
+  );
+
+  it.each(["lock", "release-lock"])(
+    "delegates authentication %s with its validated body and returns 204",
+    async (operation) => {
+      const legacyFiscalCode = "SPNDNL80R13C555X";
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        new Response(null, { status: 204 }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const { server } = await createTestApp();
+      try {
+        const body = { unlock_code: "123456789" };
+        const response = await server.inject({
+          method: "POST",
+          url: `/api/auth/v2/auth/${legacyFiscalCode}/${operation}`,
+          payload: body,
+        });
+
+        expect(response.statusCode).toBe(204);
+        expect(response.body).toBe("");
+        const request = fetchMock.mock.calls[0]?.[0];
+        if (!(request instanceof Request)) {
+          throw new Error("Expected a legacy client request");
+        }
+        expect(request.url).toBe(
+          `http://legacy:7071/api/v1/auth/${legacyFiscalCode}/${operation}`,
+        );
+        expect(await request.json()).toEqual(body);
+        expect(SessionCosmosAdapter.prototype.findActiveSession).not.toHaveBeenCalled();
+      } finally {
+        await server.close();
+      }
+    },
+  );
 
   it("returns only the active flag for a valid fiscal code", async () => {
     vi.mocked(

@@ -28,6 +28,7 @@ import {
   PushNotificationsQueueProductionConfigSchema,
 } from "./push-notification-queue.vo.js";
 import { ServerConfigSchema } from "./server.vo.js";
+import { SessionManagerInternalConfigSchema } from "./session-manager-internal.vo.js";
 import {
   SessionCosmosProductionConfigSchema,
   SessionCosmosDevelopmentConfigSchema,
@@ -44,6 +45,7 @@ const CommonConfigShape = {
   ...AuthorizationConfigSchema.shape,
   ...PlatformProxyConfigSchema.shape,
   ...ServerConfigSchema.shape,
+  ...SessionManagerInternalConfigSchema.shape,
 };
 
 export const ProductionConfigSchema = z.object({
