@@ -232,13 +232,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
         "401":
-          description: Unauthorized
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetails"
-        "403":
-          description: The session token has been invalidated.
+          description: The session token is invalid or has been invalidated.
           content:
             application/problem+json:
               schema:

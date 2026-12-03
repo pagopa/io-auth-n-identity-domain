@@ -1,6 +1,5 @@
 import {
   AuthenticationError,
-  ForbiddenError,
   GenericError,
   NonEmptyString,
   UseCase,
@@ -29,7 +28,7 @@ export const makeIntrospectionUseCase =
   ): UseCase<
     IntrospectionInput,
     IntrospectionOutput,
-    AuthenticationError | ForbiddenError | GenericError
+    AuthenticationError | GenericError
   > =>
   async ({ token }) => {
     const checkResult = await deps.sessionPort.check(token);
@@ -45,7 +44,7 @@ export const makeIntrospectionUseCase =
       return err(blacklistResult.error);
     }
     if (blacklistResult.value) {
-      return err(new ForbiddenError());
+      return err(new AuthenticationError());
     }
 
     return ok({ active: true });

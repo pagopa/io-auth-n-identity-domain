@@ -33,11 +33,7 @@ export const introspectContract = defineRoute({
       schema: ProblemJson,
     },
     401: {
-      description: "Unauthorized",
-      schema: ProblemJson,
-    },
-    403: {
-      description: "The session token has been invalidated.",
+      description: "The session token is invalid or has been invalidated.",
       schema: IntrospectInactiveResponseDTO,
     },
     500: {

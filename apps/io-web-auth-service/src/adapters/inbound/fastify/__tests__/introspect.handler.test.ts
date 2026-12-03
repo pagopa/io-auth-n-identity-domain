@@ -1,8 +1,4 @@
-import {
-  AuthenticationError,
-  ForbiddenError,
-  GenericError,
-} from "@pagopa/hexagonal-core";
+import { AuthenticationError, GenericError } from "@pagopa/hexagonal-core";
 import fastify from "fastify";
 import { err, ok } from "neverthrow";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,23 +38,13 @@ describe("introspect handler", () => {
     expect(response.json()).toEqual({ active: true });
   });
 
-  it("returns 403 with active=false for a forbidden error", async () => {
-    introspectionUseCase.mockResolvedValueOnce(err(new ForbiddenError()));
-
-    const response = await inject({ token: "a-token" });
-
-    expect(response.statusCode).toBe(403);
-    expect(response.json()).toMatchObject({ status: 403, active: false });
-  });
-
-  it("returns 401 for an authentication error", async () => {
+  it("returns 401 with active=false for an authentication error", async () => {
     introspectionUseCase.mockResolvedValueOnce(err(new AuthenticationError()));
 
     const response = await inject({ token: "a-token" });
 
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({ status: 401 });
-    expect(response.json()).not.toHaveProperty("active");
+    expect(response.json()).toMatchObject({ status: 401, active: false });
   });
 
   it("returns 500 for a generic error", async () => {

@@ -76,13 +76,13 @@ describe("introspection use case", () => {
     expect(sessionBlacklistPort.isBlacklisted).not.toHaveBeenCalled();
   });
 
-  it("returns a ForbiddenError for a blacklisted session", async () => {
+  it("returns an AuthenticationError for a blacklisted session", async () => {
     sessionPort.check.mockResolvedValueOnce(ok(aVerifiedSession));
     sessionBlacklistPort.isBlacklisted.mockResolvedValueOnce(ok(true));
 
     const result = await introspect({ token: aToken });
 
-    expect(result._unsafeUnwrapErr().kind).toBe("ForbiddenError");
+    expect(result._unsafeUnwrapErr().kind).toBe("AuthenticationError");
   });
 
   it("propagates blacklist failures", async () => {
