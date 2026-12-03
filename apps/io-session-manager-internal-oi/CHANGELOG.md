@@ -1,5 +1,11 @@
 # io-session-manager-internal-oi
 
+## 0.5.2
+
+### Patch Changes
+
+- 0f124f4: Require a valid `x-functions-key` on business APIs, using the `ALLOWED_API_KEYS` environment variable. Liveness and readiness probes remain keyless.
+
 ## 0.5.1
 
 ### Patch Changes
