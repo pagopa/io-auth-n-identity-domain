@@ -1,5 +1,12 @@
 # io-web-auth-service
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [727f72e]
+  - @pagopa/io-auth-n-identity-domain@0.10.1
+
 ## 0.6.2
 
 ### Patch Changes

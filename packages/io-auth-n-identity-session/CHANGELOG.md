@@ -1,5 +1,12 @@
 # @pagopa/io-auth-n-identity-session
 
+## 0.13.5
+
+### Patch Changes
+
+- Updated dependencies [727f72e]
+  - @pagopa/io-auth-n-identity-domain@0.10.1
+
 ## 0.13.4
 
 ### Patch Changes
