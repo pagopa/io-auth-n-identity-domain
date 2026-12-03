@@ -68,26 +68,53 @@ const withBodylessNoContent = (route: AnyRouteContract): AnyRouteContract => {
   } as unknown as AnyRouteContract;
 };
 
+const built = buildOpenApiDocument({
+  document: {
+    info: {
+      description:
+        "Internal API exposed by io-session-manager-internal-oi to manage user sessions and locks.",
+      title: "IO Session Manager Internal OneIdentity API",
+      version: "0.1.0",
+    },
+  },
+  registerComponents: (registry) => {
+    registry.registerComponent("securitySchemes", "ApiKeyAuth", {
+      type: "apiKey",
+      in: "header",
+      name: "x-functions-key",
+    });
+  },
+  routes: ROUTES.map(withBodylessNoContent).map(stripBasePath),
+});
+
+// The library inlines path parameters in every operation: hoist the shared
+// fiscalCode one into components.parameters and reference it instead.
+const FISCAL_CODE_PARAM = "FiscalCode";
+type ParamLike = { in?: string; name?: string; $ref?: string };
+let fiscalCodeParam: ParamLike | undefined;
+for (const pathItem of Object.values(built.paths ?? {})) {
+  for (const operation of Object.values(pathItem ?? {})) {
+    const params = (operation as { parameters?: ParamLike[] })?.parameters;
+    params?.forEach((param, i) => {
+      if (param.in === "path" && param.name === "fiscalCode") {
+        fiscalCodeParam ??= {
+          ...param,
+          description: "The fiscal code of the user.",
+        } as ParamLike;
+        params[i] = { $ref: `#/components/parameters/${FISCAL_CODE_PARAM}` };
+      }
+    });
+  }
+}
+if (fiscalCodeParam) {
+  built.components = {
+    ...built.components,
+    parameters: { [FISCAL_CODE_PARAM]: fiscalCodeParam },
+  } as typeof built.components;
+}
+
 const document = {
-  ...buildOpenApiDocument({
-    document: {
-      info: {
-        description:
-          "Internal API exposed by io-session-manager-internal-oi to manage user sessions and locks.",
-        title: "IO Session Manager Internal OneIdentity API",
-        version: "0.1.0",
-      },
-      servers: [{ url: `https://api-app.io.pagopa.it${BASE_PATH}` }],
-    },
-    registerComponents: (registry) => {
-      registry.registerComponent("securitySchemes", "ApiKeyAuth", {
-        type: "apiKey",
-        in: "header",
-        name: "x-functions-key",
-      });
-    },
-    routes: ROUTES.map(withBodylessNoContent).map(stripBasePath),
-  }),
+  ...built,
   webhooks: undefined, // Route contracts declare no webhooks; keep the key absent so APIM import doesn't reject an empty object.
 };
 
