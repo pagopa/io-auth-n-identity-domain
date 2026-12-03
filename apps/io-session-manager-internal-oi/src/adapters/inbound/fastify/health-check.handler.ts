@@ -9,12 +9,37 @@ import {
 import { BASE_PATH } from "../base-path.js";
 
 type HealthCheckType = "liveness" | "readiness";
+type HealthCheckContractTemplate = {
+  description: string;
+  path: string;
+  operationId: string;
+};
 
-const healthcheckContract = (type: HealthCheckType) =>
+const healthCheckContractTemplates: Record<
+  HealthCheckType,
+  HealthCheckContractTemplate
+> = {
+  readiness: {
+    description:
+      "Check if the application is ready to serve requests. Returns the application name, version, and health status.",
+    path: `${BASE_PATH}/health/readiness`,
+    operationId: "getReadiness",
+  },
+  liveness: {
+    description:
+      "Check if the application is alive. Returns the application name and version.",
+    path: `${BASE_PATH}/health/liveness`,
+    operationId: "getLiveness",
+  },
+};
+
+const healthcheckContract = (
+  healthCheckContractTemplate: HealthCheckContractTemplate,
+) =>
   defineRoute({
-    operationId: type === "liveness" ? "getLiveness" : "getReadiness",
+    operationId: healthCheckContractTemplate.operationId,
     method: "get",
-    path: `${BASE_PATH}/health/${type}`,
+    path: healthCheckContractTemplate.path,
     request: {},
     response: {
       200: {
@@ -32,7 +57,7 @@ export const mountHealthCheckHandler =
     useCase: ReturnType<typeof getHealthCheckUseCase>,
   ): void => {
     mountFastifyRoute(server, {
-      contract: healthcheckContract(type),
+      contract: healthcheckContract(healthCheckContractTemplates[type]),
       inputMapper: () => ({}),
       useCase,
     });
