@@ -1,6 +1,7 @@
 import {
   AuthenticationError,
   FiscalCode,
+  ForbiddenError,
   GenericError,
   NonEmptyString,
   NotFoundError,
@@ -127,14 +128,25 @@ const activateUserSessionUseCase = vi
 
 const sendEventMock = vi.fn<AuthEventPort["sendEvent"]>();
 
-const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase({
+const handleOidcCallbackDeps = {
   auxiliaryDataPort,
   oidcPort,
   identityAssertionFetcherPort,
   validateProfileLocksUseCase,
   activateUserSessionUseCase,
   authEventPort: { sendEvent: sendEventMock },
-});
+};
+
+const makeHandleOidcCallbackUseCaseWithWhitelist = (
+  whitelistUatFiscalCode: string,
+) =>
+  makeHandleOidcCallbackUseCase(handleOidcCallbackDeps, {
+    whitelistUatFiscalCode,
+  });
+
+const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCaseWithWhitelist(
+  CLAIMS.fiscalNumber,
+);
 
 beforeEach(() => {
   retrieveMock.mockReset().mockResolvedValue(ok(AUXILIARY_DATA));
@@ -162,6 +174,69 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe("makeHandleOidcCallbackUseCase", () => {
+  describe("UAT fiscal code whitelist", () => {
+    it("rejects a UAT login when the fiscal code is not whitelisted", async () => {
+      retrieveMock.mockResolvedValueOnce(
+        ok({ ...AUXILIARY_DATA, oidcConfigurationEnv: "UAT" }),
+      );
+      const useCase = makeHandleOidcCallbackUseCaseWithWhitelist(
+        "NOT_THE_ALLOWED_FISCAL_CODE",
+      );
+
+      const result = await useCase({
+        callback: SUCCESS_CALLBACK,
+        ipAddress: IP_ADDRESS,
+      });
+
+      expect(result._unsafeUnwrapErr()).toEqual(new ForbiddenError());
+      expect(exchangeMock).toHaveBeenCalledExactlyOnceWith({
+        env: "UAT",
+        code: CODE,
+        state: STATE,
+        expectedNonce: AUXILIARY_DATA.nonce,
+      });
+      expect(getAssertionMock).not.toHaveBeenCalled();
+      expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
+      expect(activateUserSessionUseCase).not.toHaveBeenCalled();
+    });
+
+    it("continues a UAT login when the fiscal code is whitelisted", async () => {
+      retrieveMock.mockResolvedValueOnce(
+        ok({ ...AUXILIARY_DATA, oidcConfigurationEnv: "UAT" }),
+      );
+
+      const result = await handleOidcCallbackUseCase({
+        callback: SUCCESS_CALLBACK,
+        ipAddress: IP_ADDRESS,
+      });
+
+      expect(result._unsafeUnwrap()).toEqual({
+        outcome: OUTCOME_SUCCESS,
+        token: CLIENT_SESSION_TOKEN,
+      });
+      expect(getAssertionMock).toHaveBeenCalledOnce();
+      expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+    });
+
+    it("does not apply the UAT whitelist to PROD logins", async () => {
+      const useCase = makeHandleOidcCallbackUseCaseWithWhitelist(
+        "NOT_THE_ALLOWED_FISCAL_CODE",
+      );
+
+      const result = await useCase({
+        callback: SUCCESS_CALLBACK,
+        ipAddress: IP_ADDRESS,
+      });
+
+      expect(result._unsafeUnwrap()).toEqual({
+        outcome: OUTCOME_SUCCESS,
+        token: CLIENT_SESSION_TOKEN,
+      });
+      expect(getAssertionMock).toHaveBeenCalledOnce();
+      expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+    });
+  });
+
   it("retrieves auxiliary data, exchanges the code and validates profile locks before activating the session", async () => {
     const result = await handleOidcCallbackUseCase({
       callback: SUCCESS_CALLBACK,

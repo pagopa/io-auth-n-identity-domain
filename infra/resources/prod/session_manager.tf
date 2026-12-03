@@ -19,7 +19,8 @@ module "session_manager" {
     id = data.azurerm_application_insights.application_insights.id
   }
 
-  key_vault = module.key_vaults.auth
+  key_vault                             = module.key_vaults.auth
+  allowed_uat_oi_fiscal_codes_secret_id = azurerm_key_vault_secret.allowed_uat_oi_fiscal_codes.versionless_id
 
   lollipop = {
     base_url  = "https://${module.function_lollipop.function_app.function_app.default_hostname}"
