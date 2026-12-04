@@ -676,6 +676,8 @@ components:
           $ref: "#/components/schemas/AssertionRef"
         walletToken:
           type: string
+        pagopaToken:
+          type: string
         myPortalToken:
           type: string
         bpdToken:
