@@ -1,5 +1,16 @@
 # io-web-auth-service
 
+## 0.7.0
+
+### Minor Changes
+
+- 021aa0e: Added introspection endpoint
+
+### Patch Changes
+
+- Updated dependencies [021aa0e]
+  - @pagopa/redis@0.6.0
+
 ## 0.6.3
 
 ### Patch Changes
