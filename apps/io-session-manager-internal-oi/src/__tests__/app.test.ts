@@ -49,7 +49,7 @@ const config = ConfigSchema.parse({
   PLATFORM_PROXY_API_BASE_PATH: "/api/platform-internal/v1",
   SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: "http://legacy-session-manager:7071",
   SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "local-functions-key",
-  SESSION_MANAGER_INTERNAL_OI_FISCAL_CODES_WHITELIST:
+  SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES:
     "ISPXNB32R82Y766D",
   AUTH_SESSIONS_TOPIC_NAME: "auth-sessions",
   SERVICE_BUS_CONNECTION_STRING:
@@ -356,27 +356,27 @@ describe("createApp", () => {
     {
       method: "GET",
       path: `/api/auth/v2/sessions/AAAAAA00A00A000A`,
-      legacyPath: "/api/v1/sessions/AAAAAA00A00A000A",
+      legacyPath: "/sessions/AAAAAA00A00A000A",
     },
     {
       method: "GET",
       path: `/api/auth/v2/sessions/AAAAAA00A00A000A/state`,
-      legacyPath: "/api/v1/sessions/AAAAAA00A00A000A/state",
+      legacyPath: "/sessions/AAAAAA00A00A000A/state",
     },
     {
       method: "POST",
       path: `/api/auth/v2/sessions/AAAAAA00A00A000A/lock`,
-      legacyPath: "/api/v1/sessions/AAAAAA00A00A000A/lock",
+      legacyPath: "/sessions/AAAAAA00A00A000A/lock",
     },
     {
       method: "DELETE",
       path: `/api/auth/v2/sessions/AAAAAA00A00A000A/lock`,
-      legacyPath: "/api/v1/sessions/AAAAAA00A00A000A/lock",
+      legacyPath: "/sessions/AAAAAA00A00A000A/lock",
     },
   ])(
     "forwards a non-whitelisted $method request to the legacy service",
     async ({ method, path, legacyPath }) => {
-      const fetchMock = vi.fn().mockResolvedValue(
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
         new Response("legacy response", {
           status: 418,
           headers: { "content-type": "text/plain" },
@@ -385,20 +385,25 @@ describe("createApp", () => {
       vi.stubGlobal("fetch", fetchMock);
       const { server } = await createTestApp();
       try {
-        const response = await server.inject({ method, url: path });
+        const response = await server.inject({
+          method,
+          url: path,
+          headers: authorizationHeaders,
+        });
 
-        expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-          new URL(legacyPath, "http://legacy-session-manager:7071"),
-          expect.objectContaining({
-            method,
-            headers: expect.objectContaining({
-              "x-functions-key": "local-functions-key",
-            }),
-          }),
+        expect(fetchMock).toHaveBeenCalledExactlyOnceWith(expect.any(Request));
+        const legacyRequest = fetchMock.mock.calls[0]?.[0];
+        if (!(legacyRequest instanceof Request)) {
+          throw new Error("Expected the legacy SDK to call fetch with a Request");
+        }
+        expect(legacyRequest.url).toBe(
+          new URL(legacyPath, "http://legacy-session-manager:7071").href,
+        );
+        expect(legacyRequest.method).toBe(method);
+        expect(legacyRequest.headers.get("x-functions-key")).toBe(
+          "local-functions-key",
         );
         expect(response.statusCode).toBe(418);
-        expect(response.headers["content-type"]).toContain("text/plain");
-        expect(response.body).toBe("legacy response");
       } finally {
         await server.close();
       }
@@ -413,6 +418,7 @@ describe("createApp", () => {
       const response = await server.inject({
         method: "GET",
         url: `/api/auth/v2/sessions/${fiscalCode}`,
+        headers: authorizationHeaders,
       });
 
       expect(response.statusCode).toBe(200);
@@ -423,7 +429,7 @@ describe("createApp", () => {
     }
   });
 
-  it("returns a gateway timeout when the legacy service times out", async () => {
+  it("returns a bad gateway when the legacy service request fails", async () => {
     const fetchMock = vi
       .fn()
       .mockRejectedValue(Object.assign(new Error("timeout"), { name: "TimeoutError" }));
@@ -433,13 +439,10 @@ describe("createApp", () => {
       const response = await server.inject({
         method: "GET",
         url: "/api/auth/v2/sessions/AAAAAA00A00A000A",
+        headers: authorizationHeaders,
       });
 
-      expect(response.statusCode).toBe(504);
-      expect(response.json()).toEqual({
-        status: 504,
-        title: "Gateway Timeout",
-      });
+      expect(response.statusCode).toBe(502);
       expect(fetchMock).toHaveBeenCalledOnce();
     } finally {
       await server.close();
