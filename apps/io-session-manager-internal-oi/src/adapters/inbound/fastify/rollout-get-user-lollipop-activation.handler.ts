@@ -24,10 +24,10 @@ const rolloutGetUserLollipopActivationContract = defineRoute({
       description: "Lollipop assertion reference returned successfully.",
       schema: RolloutGetUserLollipopActivationOutputDto,
     },
-    400: { description: "Bad request.", schema: ProblemJson },
-    403: { description: "Operation forbidden.", schema: ProblemJson },
-    404: { description: "Activation not found.", schema: ProblemJson },
-    500: { description: "There was an error.", schema: ProblemJson },
+    400: ProblemJson,
+    403: ProblemJson,
+    404: ProblemJson,
+    500: ProblemJson,
   },
 });
 
