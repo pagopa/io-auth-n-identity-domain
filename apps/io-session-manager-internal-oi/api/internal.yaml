@@ -414,25 +414,25 @@ paths:
                 required:
                   - assertionRef
         "400":
-          description: Bad request.
+          description: Bad Request
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
         "403":
-          description: Operation forbidden.
+          description: Forbidden
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
         "404":
-          description: Activation not found.
+          description: Not Found
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
         "500":
-          description: There was an error.
+          description: Internal Server Error
           content:
             application/problem+json:
               schema:
