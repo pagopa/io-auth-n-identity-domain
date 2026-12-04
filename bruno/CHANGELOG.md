@@ -1,5 +1,11 @@
 # io-auth-n-identity-bruno-collections
 
+## 0.9.0
+
+### Minor Changes
+
+- 65b625b: Add a rollout-only Lollipop activation lookup at `GET /api/auth/v2/lollipop/{fiscalCode}/activation` and a matching Bruno request. The endpoint requires `x-functions-key` and returns the activation's `assertionRef`.
+
 ## 0.8.0
 
 ### Minor Changes

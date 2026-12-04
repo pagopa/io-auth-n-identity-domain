@@ -1,5 +1,16 @@
 # io-session-manager-internal-oi
 
+## 0.6.0
+
+### Minor Changes
+
+- 66b13f8: Add `Logout` endpoint
+- 65b625b: Add a rollout-only Lollipop activation lookup at `GET /api/auth/v2/lollipop/{fiscalCode}/activation` and a matching Bruno request. The endpoint requires `x-functions-key` and returns the activation's `assertionRef`.
+
+### Patch Changes
+
+- ef37635: Add `getUserLollipopActivation` into the OpenAPI spec
+
 ## 0.5.4
 
 ### Patch Changes
