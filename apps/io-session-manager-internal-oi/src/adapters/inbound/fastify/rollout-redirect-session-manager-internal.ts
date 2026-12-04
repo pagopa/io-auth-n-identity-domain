@@ -1,7 +1,7 @@
 import { FiscalCodeSchema } from "@pagopa/hexagonal-core";
 import type { FastifyInstance } from "fastify";
 
-import type { Config } from "../../../domain/value-objects/configs/index.js";
+import type { RolloutRedirectSessionManagerConfig } from "../../../domain/value-objects/configs/index.js";
 import { BASE_PATH } from "../base-path.js";
 import { createClient } from "../../../generated/io-session-manager-internal/client/client.gen.js";
 import {
@@ -12,30 +12,23 @@ import {
   unlockUserSession,
 } from "../../../generated/io-session-manager-internal/sdk.gen.js";
 
-const GET_SESSION_ENDPOINT: string = "GET ${BASE_PATH}/sessions/:fiscalCode";
-const GET_USER_SESSION_STATE_ENDPOINT: string = "GET ${BASE_PATH}/sessions/:fiscalCode/state";
-const LOCK_USER_SESSION_ENDPOINT: string = "POST ${BASE_PATH}/sessions/:fiscalCode/lock";
-const UNLOCK_USER_SESSION_ENDPOINT: string = "DELETE ${BASE_PATH}/sessions/:fiscalCode/lock";
-const LOGOUT_USER_SESSION_ENDPOINT: string = "POST ${BASE_PATH}/sessions/:fiscalCode/logout";
+const GET_SESSION_ENDPOINT = `GET ${BASE_PATH}/sessions/:fiscalCode`;
+const GET_USER_SESSION_STATE_ENDPOINT = `GET ${BASE_PATH}/sessions/:fiscalCode/state`;
+const LOCK_USER_SESSION_ENDPOINT = `POST ${BASE_PATH}/sessions/:fiscalCode/lock`;
+const UNLOCK_USER_SESSION_ENDPOINT = `DELETE ${BASE_PATH}/sessions/:fiscalCode/lock`;
+const LOGOUT_USER_SESSION_ENDPOINT = `POST ${BASE_PATH}/sessions/:fiscalCode/logout`;
 
-const legacyRoutePaths : Set<string> = new Set<string>([
+const legacyRoutePaths: Set<string> = new Set<string>([
   GET_SESSION_ENDPOINT,
   GET_USER_SESSION_STATE_ENDPOINT,
   LOCK_USER_SESSION_ENDPOINT,
   UNLOCK_USER_SESSION_ENDPOINT,
-  LOGOUT_USER_SESSION_ENDPOINT
+  LOGOUT_USER_SESSION_ENDPOINT,
 ]);
-
-type LegacyRedirectConfig = Pick<
-  Config,
-  | "SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL"
-  | "SESSION_MANAGER_INTERNAL_LEGACY_API_KEY"
-  | "SESSION_MANAGER_INTERNAL_OI_FISCAL_CODES_WHITELIST"
->;
 
 export const registerLegacySessionManagerRedirectForRollout = (
   server: FastifyInstance,
-  config: LegacyRedirectConfig,
+  config: RolloutRedirectSessionManagerConfig,
 ): void => {
   const client = createClient({
     baseUrl: config.SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL.toString(),
@@ -44,12 +37,13 @@ export const registerLegacySessionManagerRedirectForRollout = (
     },
   });
   const whitelist = new Set(
-    config.SESSION_MANAGER_INTERNAL_OI_FISCAL_CODES_WHITELIST,
+    config.SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES,
   );
 
   server.addHook("preHandler", async (request, reply) => {
-    const routePath =
-      legacyRoutePaths.has(`${request.method} ${request.routeOptions.url}`) 
+    const routePath = legacyRoutePaths.has(
+      `${request.method} ${request.routeOptions.url}`,
+    );
     if (!routePath) {
       return;
     }
