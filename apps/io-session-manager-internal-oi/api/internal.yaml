@@ -384,3 +384,56 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /lollipop/{fiscalCode}/activation:
+    get:
+      operationId: getUserLollipopActivation
+      security:
+        - ApiKeyAuth: []
+      summary: Get User Lollipop Activation (Data Model utility endpoint)
+      parameters:
+        - $ref: "#/components/parameters/FiscalCode"
+      responses:
+        "200":
+          description: Lollipop assertion reference returned successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assertionRef:
+                    oneOf:
+                      - type: string
+                        minLength: 1
+                        pattern: ^sha256-[A-Za-z0-9_-]{43}$
+                      - type: string
+                        minLength: 1
+                        pattern: ^sha384-[A-Za-z0-9_-]{64}$
+                      - type: string
+                        minLength: 1
+                        pattern: ^sha512-[A-Za-z0-9_-]{86}$
+                required:
+                  - assertionRef
+        "400":
+          description: Bad request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Operation forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Activation not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: There was an error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"

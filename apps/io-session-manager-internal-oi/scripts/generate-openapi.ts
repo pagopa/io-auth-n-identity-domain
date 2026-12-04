@@ -19,6 +19,7 @@ import { getSessionRoute } from "../src/adapters/inbound/fastify/get-session.han
 import { authLockRoute } from "../src/adapters/inbound/fastify/lock-user-session.handler.js";
 import { logoutUserSessionRoute } from "../src/adapters/inbound/fastify/logout-user-session.handler.js";
 import { releaseAuthLockRoute } from "../src/adapters/inbound/fastify/release-user-session-lock.handler.js";
+import { rolloutGetUserLollipopActivationRoute } from "../src/adapters/inbound/fastify/rollout-get-user-lollipop-activation.handler.js";
 import { technicalLockRoute } from "../src/adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { technicalUnlockRoute } from "../src/adapters/inbound/fastify/technical-unlock-user-session.handler.js";
 
@@ -36,6 +37,7 @@ const ROUTES: ReadonlyArray<AnyRouteContract> = [
   releaseAuthLockRoute,
   logoutUserSessionRoute,
   getSessionStateRoute,
+  rolloutGetUserLollipopActivationRoute,
 ];
 
 // Paths are expressed relative to the server URL, which already holds the base path.
