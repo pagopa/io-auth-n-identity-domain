@@ -4,6 +4,7 @@ import {
   GenericError,
   NotFoundError,
 } from "@pagopa/hexagonal-core";
+import { LollipopAssertionRefSchema } from "@pagopa/io-auth-n-identity-domain";
 import {
   LollipopActivationCosmosAdapter,
   SessionCosmosAdapter,
@@ -76,6 +77,7 @@ const packageInfo: PackageInfo = {
 const logger = { trackEvent: vi.fn() } as unknown as Logger;
 const createTestApp = () => createApp(config, packageInfo, logger);
 const authorizationHeaders = { "x-functions-key": "primary-test-key" };
+const rolloutActivationUrl = `/api/auth/v2/lollipop/${fiscalCode}/activation`;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -98,6 +100,7 @@ describe("createApp", () => {
   it.each([
     ["GET", `/api/auth/v2/sessions/${fiscalCode}`],
     ["GET", `/api/auth/v2/sessions/${fiscalCode}/state`],
+    ["GET", rolloutActivationUrl],
     ["POST", `/api/auth/v2/sessions/${fiscalCode}/lock`],
     ["DELETE", `/api/auth/v2/sessions/${fiscalCode}/lock`],
     ["POST", `/api/auth/v2/auth/${fiscalCode}/lock`],
@@ -114,6 +117,76 @@ describe("createApp", () => {
         );
         expect(response.json()).toMatchObject({ status: 403 });
       }
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("returns only the assertion reference for a rollout activation lookup", async () => {
+    const assertionRef = LollipopAssertionRefSchema.parse(
+      `sha256-${"a".repeat(43)}`,
+    );
+    const lookup = vi
+      .spyOn(LollipopActivationCosmosAdapter.prototype, "getByFiscalCode")
+      .mockResolvedValue(
+        ok({ assertionRef, fiscalCode, expirationDate: new Date() }),
+      );
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "GET",
+        url: rolloutActivationUrl,
+        headers: authorizationHeaders,
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ assertionRef });
+      expect(lookup).toHaveBeenCalledExactlyOnceWith(fiscalCode);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it.each([
+    [new NotFoundError("LollipopActivation", "Activation not found"), 404],
+    [new GenericError("Cosmos unavailable"), 500],
+  ] as const)(
+    "maps a rollout activation lookup error to %s (%i)",
+    async (error, statusCode) => {
+      vi.spyOn(
+        LollipopActivationCosmosAdapter.prototype,
+        "getByFiscalCode",
+      ).mockResolvedValue(err(error));
+      const { server } = await createTestApp();
+      try {
+        const response = await server.inject({
+          method: "GET",
+          url: rolloutActivationUrl,
+          headers: authorizationHeaders,
+        });
+
+        expect(response.statusCode).toBe(statusCode);
+      } finally {
+        await server.close();
+      }
+    },
+  );
+
+  it("rejects an invalid fiscal code before looking up the activation", async () => {
+    const lookup = vi.spyOn(
+      LollipopActivationCosmosAdapter.prototype,
+      "getByFiscalCode",
+    );
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "GET",
+        url: "/api/auth/v2/lollipop/invalid/activation",
+        headers: authorizationHeaders,
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(lookup).not.toHaveBeenCalled();
     } finally {
       await server.close();
     }

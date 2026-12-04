@@ -30,6 +30,7 @@ import {
   makeAuthorizationMiddleware,
 } from "./adapters/inbound/fastify/middlewares/authorization.middleware.js";
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
+import { mountRolloutGetUserLollipopActivationHandler } from "./adapters/inbound/fastify/rollout-get-user-lollipop-activation.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
 import { makeGetSessionStateUseCase } from "./application/use-cases/get-session-state.use-case.js";
@@ -38,6 +39,7 @@ import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-
 import { makeInvalidateSessionTokenCacheUseCase } from "./application/use-cases/invalidate-session-token-cache.js";
 import { makeLockUserSessionUseCase } from "./application/use-cases/lock-user-session.use-case.js";
 import { makeReleaseUserSessionLockUseCase } from "./application/use-cases/release-user-session-lock.use-case.js";
+import { makeRolloutGetUserLollipopActivationUseCase } from "./application/use-cases/rollout-get-user-lollipop-activation.use-case.js";
 import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-event.js";
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
@@ -318,6 +320,10 @@ const createUseCases = (
     sessionPort: adapters.sessionCosmosAdapter,
     lockedProfilesPort: adapters.lockedProfilesAdapter,
   });
+  const rolloutGetUserLollipopActivationUseCase =
+    makeRolloutGetUserLollipopActivationUseCase({
+      lollipopActivationPort: adapters.lollipopActivationCosmosAdapter,
+    });
 
   return {
     lockUserSessionUseCase,
@@ -326,6 +332,7 @@ const createUseCases = (
     technicalUnlockUserSessionUseCase,
     getSessionUseCase,
     getSessionStateUseCase,
+    rolloutGetUserLollipopActivationUseCase,
   };
 };
 
@@ -389,6 +396,11 @@ const mountRoutes = ({
   mountGetSessionStateHandler(
     server,
     useCases.getSessionStateUseCase,
+    authorize,
+  );
+  mountRolloutGetUserLollipopActivationHandler(
+    server,
+    useCases.rolloutGetUserLollipopActivationUseCase,
     authorize,
   );
 };
