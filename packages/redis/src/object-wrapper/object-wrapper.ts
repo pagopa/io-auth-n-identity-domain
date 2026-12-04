@@ -122,6 +122,20 @@ export class RedisObjectWrapper<
     return this.decode(key, raw);
   }
 
+  /**
+   * [`EXISTS`](https://redis.io/commands/exists/) - `O(1)`.
+   * Resolves to `true` when a value is stored at `key`, `false` otherwise.
+   * The stored value is not read nor validated.
+   */
+  public async exist(key: string): Promise<Result<boolean, RedisError>> {
+    try {
+      const count = await this.client.exists(key);
+      return ok(count > 0);
+    } catch (cause) {
+      return err(toRedisError(`EXISTS ${key}`, cause));
+    }
+  }
+
   private decode(
     key: string,
     raw: null | string,

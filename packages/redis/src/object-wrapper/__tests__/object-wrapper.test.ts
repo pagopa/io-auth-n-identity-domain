@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { RedisObjectWrapper } from "../object-wrapper.js";
-import { RedisClusterType } from "redis";
+import { RedisClusterType, RedisClientType } from "redis";
 
 const KEY = "RESERVE-abc";
 
@@ -30,8 +30,10 @@ const SET_EX_OPTIONS = { expiration: { type: "EX" as const, value: 900 } };
 const getMock = vi.fn();
 const getDelMock = vi.fn();
 const setMock = vi.fn();
+const existsMock = vi.fn();
 
 const clientStub = {
+  exists: existsMock,
   get: getMock,
   getDel: getDelMock,
   set: setMock,
@@ -302,5 +304,27 @@ describe("RedisObjectWrapper — topology", () => {
     expect(result.isOk()).toBe(true);
     expect(result._unsafeUnwrap()).toEqual(VALUE);
     expect(nodeGetDel).toHaveBeenCalledExactlyOnceWith(KEY);
+  });
+});
+
+describe("RedisObjectWrapper#exist", () => {
+  it.each([
+    [1, true],
+    [0, false],
+  ])("maps EXISTS reply %i to %s", async (reply, expected) => {
+    existsMock.mockResolvedValueOnce(reply);
+
+    const result = await wrapper.exist(KEY);
+
+    expect(result._unsafeUnwrap()).toBe(expected);
+    expect(existsMock).toHaveBeenCalledExactlyOnceWith(KEY);
+  });
+
+  it("returns a RedisError when the client fails", async () => {
+    existsMock.mockRejectedValueOnce(new Error("boom"));
+
+    const result = await wrapper.exist(KEY);
+
+    expect(result.isErr()).toBe(true);
   });
 });

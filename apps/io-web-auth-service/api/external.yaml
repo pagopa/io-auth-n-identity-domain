@@ -39,6 +39,41 @@ components:
         - SpidL2
         - SpidL3
       description: The minimum SPID authentication level requested.
+    IntrospectActiveResponse:
+      type: object
+      properties:
+        active:
+          type: boolean
+          enum:
+            - true
+          description: "Always `true`: the session token is valid."
+      required:
+        - active
+      description: Introspection result of a valid session token.
+    IntrospectInactiveResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        status:
+          type: integer
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+        active:
+          type: boolean
+          enum:
+            - false
+          default: false
+          description: "Always `false`: the session token has been invalidated."
+      required:
+        - detail
+        - status
+        - title
+        - type
+      description: Problem details of an invalidated session token.
   parameters: {}
 paths:
   /login:
@@ -156,6 +191,52 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Internal error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /introspect:
+    post:
+      description: Verifies the session token provided in the request body and checks that it has not been invalidated. On success it returns the user data carried by the token.
+      operationId: introspect
+      security: []
+      summary: Introspect a session token
+      tags:
+        - session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  description: The session token to introspect.
+              required:
+                - token
+      responses:
+        "200":
+          description: The session token is valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntrospectActiveResponse"
+        "400":
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "401":
+          description: The session token is invalid or has been invalidated.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/IntrospectInactiveResponse"
         "500":
           description: Internal error
           content:
