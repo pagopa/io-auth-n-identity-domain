@@ -1,5 +1,6 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
+import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import type { FastifyInstance } from "fastify";
 
 import type { RolloutGetUserLollipopActivationUseCase } from "../../../application/use-cases/rollout-get-user-lollipop-activation.use-case.js";
@@ -12,9 +13,12 @@ import {
 import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
 
 const rolloutGetUserLollipopActivationContract = defineRoute({
+  operationId: "getUserLollipopActivation",
+  summary: "Get User Lollipop Activation (Data Model utility endpoint)",
   method: "get",
   path: `${BASE_PATH}/lollipop/{fiscalCode}/activation`,
   request: { path: RolloutGetUserLollipopActivationInputDto },
+  security: [{ ApiKeyAuth: [] }],
   response: {
     200: {
       description: "Lollipop assertion reference returned successfully.",
@@ -39,3 +43,6 @@ export const mountRolloutGetUserLollipopActivationHandler = (
     useCase,
   });
 };
+
+export const rolloutGetUserLollipopActivationRoute: AnyRouteContract =
+  rolloutGetUserLollipopActivationContract;
