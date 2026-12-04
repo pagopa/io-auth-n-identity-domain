@@ -1,7 +1,8 @@
-import { NonEmptyStringSchema } from "@pagopa/hexagonal-core";
+import { FiscalCodeSchema, NonEmptyStringSchema } from "@pagopa/hexagonal-core";
 import { z } from "zod";
 
 import { HttpUrlCodec } from "../../../utils/codec/url.js";
+import { commaSeparatedSetOf } from "@pagopa/io-auth-n-identity-domain";
 
 const OptionalUatCredentialSchema = NonEmptyStringSchema.or(
   z.literal("").transform(() => undefined),
@@ -19,6 +20,9 @@ export const OneIdConfigSchema = z.object({
   ONEID_UAT_ISSUER: HttpUrlCodec.or(
     z.literal("").transform(() => undefined),
   ).optional(),
+  ONEID_UAT_CF_WHITELIST: commaSeparatedSetOf(FiscalCodeSchema)
+    .or(z.literal("").transform(() => undefined))
+    .optional(),
 
   // Timeout (seconds) applied to every HTTP request towards the OIDC provider
   // (discovery, JWKS, token endpoint). Prevents slow upstream responses from

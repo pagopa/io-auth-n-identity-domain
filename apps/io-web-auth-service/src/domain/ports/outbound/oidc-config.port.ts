@@ -1,4 +1,5 @@
 import {
+  type FiscalCode,
   type NonEmptyString,
   type ValidationError,
 } from "@pagopa/hexagonal-core";
@@ -7,21 +8,37 @@ import { Result } from "neverthrow";
 import { OidcEnvironment } from "../../value-objects/oidc.vo.js";
 
 /**
- * Resolved OpenID Connect configuration for a single environment (PROD/UAT).
+ * Settings shared by every OpenID Connect environment.
  *
  * `redirectUri` is the callback URL registered on the OIDC provider for
  * this application (shared across environments), while `baseUrl` is the
  * OIDC provider's issuer for the given environment.
  */
-export type OidcConfig = {
+type BaseOidcConfig = {
   clientId: NonEmptyString;
   clientSecret: NonEmptyString;
   baseUrl: URL;
   redirectUri: URL;
 };
 
+export type ProdOidcConfig = BaseOidcConfig;
+
+/** UAT access is restricted to the fiscal codes in `fiscalCodeWhitelist`. */
+export type UatOidcConfig = BaseOidcConfig & {
+  fiscalCodeWhitelist: Set<FiscalCode>;
+};
+
+/** Maps each OIDC environment to its own configuration shape. */
+export type OidcConfigByEnv = {
+  PROD: ProdOidcConfig;
+  UAT: UatOidcConfig;
+};
+
+/** Resolved OpenID Connect configuration for a single environment. */
+export type OidcConfig = OidcConfigByEnv[OidcEnvironment];
+
 export interface OidcConfigPort {
-  readonly getConfig: (
-    env: OidcEnvironment,
-  ) => Result<OidcConfig, ValidationError>;
+  readonly getConfig: <E extends OidcEnvironment>(
+    env: E,
+  ) => Result<OidcConfigByEnv[E], ValidationError>;
 }

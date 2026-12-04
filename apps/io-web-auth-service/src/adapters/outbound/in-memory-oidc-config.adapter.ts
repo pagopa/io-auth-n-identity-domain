@@ -2,14 +2,19 @@ import { ValidationError } from "@pagopa/hexagonal-core";
 import { err, ok, type Result } from "neverthrow";
 
 import {
-  OidcConfig,
+  OidcConfigByEnv,
   OidcConfigPort,
+  ProdOidcConfig,
+  UatOidcConfig,
 } from "../../domain/ports/outbound/oidc-config.port.js";
 import { OneIdConfig } from "../../domain/value-objects/configs/one-id.vo.js";
 import { OidcEnvironment } from "../../domain/value-objects/oidc.vo.js";
 
 export class InMemoryOidcConfigAdapter implements OidcConfigPort {
-  private readonly configByEnv: Partial<Record<OidcEnvironment, OidcConfig>>;
+  private readonly configByEnv: {
+    PROD: ProdOidcConfig;
+    UAT?: UatOidcConfig;
+  };
 
   constructor(env: OneIdConfig) {
     const redirectUri = env.ONEID_PROD_REDIRECT_URI;
@@ -23,20 +28,24 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
       },
       ...(env.ONEID_UAT_CLIENT_ID &&
       env.ONEID_UAT_CLIENT_SECRET &&
-      env.ONEID_UAT_ISSUER
+      env.ONEID_UAT_ISSUER &&
+      env.ONEID_UAT_CF_WHITELIST
         ? {
             UAT: {
               clientId: env.ONEID_UAT_CLIENT_ID,
               clientSecret: env.ONEID_UAT_CLIENT_SECRET,
               baseUrl: env.ONEID_UAT_ISSUER,
               redirectUri,
+              fiscalCodeWhitelist: env.ONEID_UAT_CF_WHITELIST,
             },
           }
         : {}),
     };
   }
 
-  getConfig(env: OidcEnvironment): Result<OidcConfig, ValidationError> {
+  getConfig<E extends OidcEnvironment>(
+    env: E,
+  ): Result<OidcConfigByEnv[E], ValidationError> {
     const config = this.configByEnv[env];
     if (!config) {
       return err(
@@ -45,6 +54,7 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
         ),
       );
     }
-    return ok(config);
+    // The map guarantees that the config stored under `env` matches `E`
+    return ok(config as OidcConfigByEnv[E]);
   }
 }
