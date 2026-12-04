@@ -4,6 +4,7 @@ import {
   ProblemJson,
 } from "@pagopa/hexagonal-core";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
+import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import type { FastifyInstance } from "fastify";
 import z from "zod";
 
@@ -14,12 +15,17 @@ import { LockUserSessionInputDto } from "../dtos/lock-user-session.dto.js";
 import type { AuthorizationMiddleware } from "./middlewares/authorization.middleware.js";
 
 const lockUserSessionContract = defineRoute({
+  operationId: "authLock",
+  summary: "Lock the user authentication for the IO app",
+  description:
+    "Locks the user for the IO app. This is intended to use with ioweb-profile lock functionality.",
   method: "post",
   path: `${BASE_PATH}/auth/{fiscalCode}/lock`,
   request: {
     path: z.object({ fiscalCode: FiscalCodeSchema }),
     body: LockUserSessionInputDto,
   },
+  security: [{ ApiKeyAuth: [] }],
   response: {
     204: { description: "Lock created.", schema: z.void() },
     400: { description: "Bad request.", schema: ProblemJson },
@@ -48,3 +54,5 @@ export const mountLockUserSessionHandler = (
     useCase,
   });
 };
+
+export const authLockRoute: AnyRouteContract = lockUserSessionContract;

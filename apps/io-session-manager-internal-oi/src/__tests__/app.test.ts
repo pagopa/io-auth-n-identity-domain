@@ -66,8 +66,7 @@ const config = ConfigSchema.parse({
   TECHNICAL_LOCKED_PROFILES_STORAGE_CONNECTION_STRING:
     "UseDevelopmentStorage=true",
   LOCKED_PROFILES_TABLE_NAME: "locked-profiles",
-  LOCKED_PROFILES_STORAGE_CONNECTION_STRING:
-    "UseDevelopmentStorage=true",
+  LOCKED_PROFILES_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true",
 });
 const packageInfo: PackageInfo = {
   name: "io-session-manager-internal-oi",
@@ -105,6 +104,7 @@ describe("createApp", () => {
     ["DELETE", `/api/auth/v2/sessions/${fiscalCode}/lock`],
     ["POST", `/api/auth/v2/auth/${fiscalCode}/lock`],
     ["POST", `/api/auth/v2/auth/${fiscalCode}/release-lock`],
+    ["POST", `/api/auth/v2/sessions/${fiscalCode}/logout`],
   ] as const)("protects %s %s", async (method, url) => {
     const { server } = await createTestApp();
     try {
@@ -316,6 +316,21 @@ describe("createApp", () => {
     }
   });
 
+  it("mounts the logout route and validates fiscal codes", async () => {
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "POST",
+        url: "/api/auth/v2/sessions/invalid/logout",
+        headers: authorizationHeaders,
+      });
+
+      expect(response.statusCode).toBe(400);
+    } finally {
+      await server.close();
+    }
+  });
+
   it("returns only the active flag for a valid fiscal code", async () => {
     vi.mocked(
       SessionCosmosAdapter.prototype.findActiveSession,
@@ -364,7 +379,9 @@ describe("createApp", () => {
   });
 
   it("returns the complete session state for a valid fiscal code", async () => {
-    vi.mocked(SessionCosmosAdapter.prototype.findActiveSession).mockResolvedValue(
+    vi.mocked(
+      SessionCosmosAdapter.prototype.findActiveSession,
+    ).mockResolvedValue(
       ok({
         fiscalCode,
         loginType: "LV",

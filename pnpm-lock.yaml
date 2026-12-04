@@ -1354,6 +1354,9 @@ importers:
       '@pagopa/hexagonal-fastify':
         specifier: 'catalog:'
         version: 0.3.0(@pagopa/azure-tracing@0.5.11(typescript@5.8.3))(@standard-schema/spec@1.1.0)(fastify@5.8.5)(neverthrow@8.2.0)(zod@4.6.7)
+      '@pagopa/hexagonal-openapi':
+        specifier: 'catalog:'
+        version: 0.1.2(@pagopa/azure-tracing@0.5.11(typescript@5.8.3))(@standard-schema/spec@1.1.0)(neverthrow@8.2.0)(zod@4.6.7)
       '@pagopa/io-auth-n-identity-domain':
         specifier: workspace:^
         version: link:../../packages/io-auth-n-identity-domain
@@ -1400,6 +1403,9 @@ importers:
       shx:
         specifier: 'catalog:'
         version: 0.4.0
+      tsx:
+        specifier: 'catalog:'
+        version: 4.22.4
       typescript:
         specifier: 'catalog:'
         version: 5.8.3

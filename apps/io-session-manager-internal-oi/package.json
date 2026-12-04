@@ -17,7 +17,9 @@
     "lint:check": "eslint .",
     "start": "node --import ./dist/instrumentation.js dist/main.js",
     "test": "vitest run -c ./vite.config.mts",
-    "test:coverage": "vitest run --coverage -c ./vite.config.mts"
+    "test:coverage": "vitest run --coverage -c ./vite.config.mts",
+    "openapi:generate": "tsx scripts/generate-openapi.ts",
+    "openapi:check": "tsx scripts/generate-openapi.ts --check"
   },
   "dependencies": {
     "@azure/cosmos": "catalog:",
@@ -31,6 +33,7 @@
     "@pagopa/azure-tracing": "catalog:",
     "@pagopa/hexagonal-core": "catalog:",
     "@pagopa/hexagonal-fastify": "catalog:",
+    "@pagopa/hexagonal-openapi": "catalog:",
     "@pagopa/io-auth-n-identity-domain": "workspace:^",
     "@pagopa/io-auth-n-identity-session": "workspace:^",
     "@pagopa/io-env-config": "workspace:^",
@@ -48,6 +51,7 @@
     "eslint": "catalog:",
     "eslint-config-monorepo": "workspace:^",
     "shx": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
