@@ -1,5 +1,12 @@
 # io-session-manager-oi
 
+## 0.41.9
+
+### Patch Changes
+
+- Updated dependencies [021aa0e]
+  - @pagopa/redis@0.6.0
+
 ## 0.41.8
 
 ### Patch Changes
