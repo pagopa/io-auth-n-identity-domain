@@ -28,6 +28,26 @@ resource "azurerm_key_vault_secret" "sm_io_fast_login_api_key" {
   tags = var.tags
 }
 
+resource "azurerm_key_vault_secret" "sm_internal_io_sm_int_api_key" {
+  name         = "sm-internal-io-sm-int-api-key"
+  key_vault_id = var.key_vault.id
+
+  value_wo         = ""
+  value_wo_version = 1
+
+  tags = var.tags
+}
+
+resource "azurerm_key_vault_secret" "sm_internal_fiscal_codes_whitelist" {
+  name         = "sm-internal-fiscal-codes-whitelist"
+  key_vault_id = var.key_vault.id
+
+  value_wo         = ""
+  value_wo_version = 1
+
+  tags = var.tags
+}
+
 resource "azurerm_key_vault_secret" "sm_oneid_prod_client_secret" {
   name         = "sm-oneid-prod-client-secret"
   key_vault_id = var.key_vault.id

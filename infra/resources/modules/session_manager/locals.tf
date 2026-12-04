@@ -298,5 +298,17 @@ locals {
       name  = "ALLOWED_API_KEYS"
       value = azurerm_key_vault_secret.sm_int_allowed_api_keys.versionless_id
     },
+    {
+      name  = "SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL"
+      value = var.io_session_manager_internal.base_url
+    },
+    {
+      name  = "SESSION_MANAGER_INTERNAL_LEGACY_API_KEY"
+      value = azurerm_key_vault_secret.sm_internal_io_sm_int_api_key.versionless_id
+    },
+    {
+      name  = "SESSION_MANAGER_INTERNAL_OI_FISCAL_CODES_WHITELIST"
+      value = azurerm_key_vault_secret.sm_internal_fiscal_codes_whitelist.versionless_id
+    },
   ]
 }

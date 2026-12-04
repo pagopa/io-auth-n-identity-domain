@@ -13,13 +13,16 @@ const sharedEnvironment = {
   PORT: "8080",
   PLATFORM_PROXY_API_URL: "http://localhost:3009/",
   PLATFORM_PROXY_API_BASE_PATH: "/api/platform-internal/v1",
+  SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: "http://localhost:7071",
+  SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "local-functions-key",
+  SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES:
+    " ISPXNB32R82Y766D ",
   AUTH_SESSIONS_TOPIC_NAME: "auth-sessions",
   COSMOSDB_NAME: "io-auth-SM",
   COSMOSDB_SESSION_TOKEN_CONTAINER_NAME: "session-tokens",
   COSMOSDB_ACTIVE_SESSION_CONTAINER_NAME: "active-sessions",
   COSMOSDB_LOLLIPOP_ACTIVATION_CONTAINER_NAME: "lollipop-activations",
   LOLLIPOP_REVOCATION_QUEUE_NAME: "pubkeys-revoke",
-  LOCKED_PROFILES_TABLE_NAME: "locked-profiles",
   PUSH_NOTIFICATIONS_QUEUE_NAME: "push-notifications",
   TECHNICAL_LOCKED_PROFILES_TABLE_NAME: "technical-locked-profiles",
   LOCKED_PROFILES_TABLE_NAME: "authentication-lock",
@@ -38,8 +41,6 @@ const baseEnvironment = {
   PUSH_NOTIFICATIONS_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true",
   TECHNICAL_LOCKED_PROFILES_STORAGE_CONNECTION_STRING:
     "UseDevelopmentStorage=true",
-  LOCKED_PROFILES_STORAGE_CONNECTION_STRING:
-    "UseDevelopmentStorage=true",
 };
 
 const productionEnvironment = {
@@ -52,7 +53,6 @@ const productionEnvironment = {
   LOCKED_PROFILES_STORAGE_ACCOUNT_URI: "https://storage.example.com",
   PUSH_NOTIFICATIONS_QUEUE_STORAGE_URI: "https://storage.example.com",
   TECHNICAL_LOCKED_PROFILES_STORAGE_ACCOUNT_URI: "https://storage.example.com",
-  LOCKED_PROFILES_STORAGE_ACCOUNT_URI: "https://storage.example.com",
 };
 
 describe("createConfigLoader", () => {
@@ -69,6 +69,12 @@ describe("createConfigLoader", () => {
       ...baseEnvironment,
       ALLOWED_API_KEYS: new Set(["test-key-one", "test-key-two"]),
       PLATFORM_PROXY_API_URL: new URL(baseEnvironment.PLATFORM_PROXY_API_URL),
+      SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: new URL(
+        baseEnvironment.SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL,
+      ),
+      SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: new Set([
+        "ISPXNB32R82Y766D",
+      ]),
       PORT: 8080,
     });
   });
@@ -88,6 +94,12 @@ describe("createConfigLoader", () => {
       PLATFORM_PROXY_API_URL: new URL(
         productionEnvironment.PLATFORM_PROXY_API_URL,
       ),
+      SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: new URL(
+        productionEnvironment.SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL,
+      ),
+      SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: new Set([
+        "ISPXNB32R82Y766D",
+      ]),
       PORT: 3000,
     });
   });
@@ -115,6 +127,7 @@ describe("createConfigLoader", () => {
     { HOST: "" },
     { HOST: "invalid-host" },
     { NODE_ENV: "invalid" },
+    { SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: "invalid" },
     { HOST: undefined },
     { PORT: undefined },
     { NODE_ENV: undefined },
