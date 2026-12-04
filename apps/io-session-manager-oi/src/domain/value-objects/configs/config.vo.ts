@@ -51,6 +51,7 @@ import {
 } from "./technical-locked-profiles.vo.js";
 import { TestLoginConfigSchema } from "./test-login.vo.js";
 import { ZendeskConfigSchema } from "./zendesk.vo.js";
+import { allowedUatOiFiscalCodesSchema } from "./allowed-uat-oi-fiscal-codes.vo.js";
 
 // This is a temporary workaround to ensure that the branded types are included in the type system.
 const _brands = [FiscalCodeBrand];
@@ -74,6 +75,7 @@ const CommonConfigShape = {
   ...ZendeskConfigSchema.shape,
   ...IdpFriendlyNameConfigSchema.shape,
   ...TestLoginConfigSchema.shape,
+  ...allowedUatOiFiscalCodesSchema.shape,
 };
 
 /**

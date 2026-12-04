@@ -127,3 +127,13 @@ resource "azurerm_key_vault_secret" "sm_int_allowed_api_keys" {
 
   tags = var.tags
 }
+
+resource "azurerm_key_vault_secret" "sm_allowed_uat_oi_fiscal_codes" {
+  name         = "sm-allowed-uat-oi-fiscal-codes"
+  key_vault_id = var.key_vault.id
+
+  value_wo         = ""
+  value_wo_version = 1
+
+  tags = var.tags
+}
