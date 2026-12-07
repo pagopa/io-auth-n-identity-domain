@@ -1,8 +1,4 @@
-import {
-  ForbiddenError,
-  GenericError,
-  ValidationError,
-} from "@pagopa/hexagonal-core";
+import { GenericError } from "@pagopa/hexagonal-core";
 import type { SessionPort } from "@pagopa/io-auth-n-identity-session";
 import { err, ok, Result } from "neverthrow";
 

@@ -44,7 +44,9 @@ describe("makeLogoutUserSessionRolloutUseCase", () => {
 
   describe("when no active session is found", () => {
     beforeEach(() => {
-      findActiveSession.mockResolvedValue(err(new NotFoundError("Session", "not found")));
+      findActiveSession.mockResolvedValue(
+        err(new NotFoundError("Session", "not found")),
+      );
     });
 
     it("logs out on the legacy service", async () => {
