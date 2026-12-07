@@ -338,6 +338,7 @@ const createUseCases = (
   const logoutUserSessionRolloutUseCase = makeLogoutUserSessionRolloutUseCase({
     logoutUserSessionUseCase,
     invalidatePreviousUserStateUseCase,
+    lollipopActivationPort: adapters.lollipopActivationCosmosAdapter,
     sessionPort: adapters.sessionCosmosAdapter,
     sessionManagerInternalLegacyClient:
       createSessionManagerInternalLegacyClient({

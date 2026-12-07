@@ -1,5 +1,8 @@
-import { GenericError } from "@pagopa/hexagonal-core";
-import type { SessionPort } from "@pagopa/io-auth-n-identity-session";
+import { GenericError, NotFoundError } from "@pagopa/hexagonal-core";
+import type {
+  LollipopActivationPort,
+  SessionPort,
+} from "@pagopa/io-auth-n-identity-session";
 import type { InvalidatePreviousUserStateUseCase } from "@pagopa/io-session-manager-core";
 import { err, ok, Result } from "neverthrow";
 
@@ -11,6 +14,7 @@ import { LogoutUserSessionUseCase } from "./logout-user-session.use-case.js";
 export type LogoutUserSessionRolloutDeps = {
   logoutUserSessionUseCase: LogoutUserSessionUseCase;
   invalidatePreviousUserStateUseCase: InvalidatePreviousUserStateUseCase;
+  lollipopActivationPort: Pick<LollipopActivationPort, "getByFiscalCode">;
   sessionPort: Pick<SessionPort, "findActiveSession">;
   sessionManagerInternalLegacyClient: SessionManagerInternalLegacyClient;
 };
@@ -80,11 +84,29 @@ export const makeLogoutUserSessionRolloutUseCase =
       case "NotFoundError": {
         // A failed login can leave a Lollipop activation without a session:
         // clean it up locally before delegating to the legacy service.
-        const invalidationResult =
-          await deps.invalidatePreviousUserStateUseCase(fiscalCode);
-        if (invalidationResult.isErr()) {
-          return err(invalidationResult.error);
+
+        // Try to get the Lollipop activation for the user.
+        const activationResult =
+          await deps.lollipopActivationPort.getByFiscalCode(fiscalCode);
+        // If a Lollipop activation exists, invalidate the previous user state.
+        if (activationResult.isOk()) {
+          const invalidationResult =
+            await deps.invalidatePreviousUserStateUseCase(fiscalCode);
+          if (invalidationResult.isErr()) {
+            return err(invalidationResult.error);
+          }
+        } 
+        // If an error occurred while checking for a Lollipop activation 
+        // (other than NotFoundError which simply indicates no activation),
+        // return a generic error.
+        if ((activationResult.isErr() && !(activationResult.error instanceof NotFoundError))) {
+          return err(
+            new GenericError(
+              `Cannot check previous lollipop activation: ${activationResult.error.message}`,
+            ),
+          );
         }
+
         return await logoutUserSessionOnLegacy(
           fiscalCode,
           deps.sessionManagerInternalLegacyClient,
