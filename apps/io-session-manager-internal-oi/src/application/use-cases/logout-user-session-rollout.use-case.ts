@@ -22,7 +22,7 @@ const logoutUserSessionOnLegacy = async (
   sessionManagerInternalLegacyClient: SessionManagerInternalLegacyClient,
 ): Promise<Result<void, GenericError>> => {
   try {
-    const { response, data } = await deleteUserSession({
+    const { response } = await deleteUserSession({
       client: sessionManagerInternalLegacyClient,
       path: {
         fiscalCode,
