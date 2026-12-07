@@ -336,7 +336,7 @@ const createUseCases = (
     });
 
   const logoutUserSessionRolloutUseCase = makeLogoutUserSessionRolloutUseCase({
-    logoutUserSessionUseCase: logoutUserSessionUseCase,
+    logoutUserSessionUseCase,
     sessionPort: adapters.sessionCosmosAdapter,
     sessionManagerInternalLegacyClient:
       createSessionManagerInternalLegacyClient({
