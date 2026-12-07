@@ -67,6 +67,9 @@ const config = ConfigSchema.parse({
     "UseDevelopmentStorage=true",
   LOCKED_PROFILES_TABLE_NAME: "locked-profiles",
   LOCKED_PROFILES_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true",
+  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL:
+    "http://localhost:7071/api/v1",
+  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "legacy-api-key",
 });
 const packageInfo: PackageInfo = {
   name: "io-session-manager-internal-oi",
