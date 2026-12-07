@@ -39,6 +39,7 @@ import { makeGetSessionUseCase } from "./application/use-cases/get-session.use-c
 import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-case.js";
 import { makeInvalidateSessionTokenCacheUseCase } from "./application/use-cases/invalidate-session-token-cache.js";
 import { makeLockUserSessionUseCase } from "./application/use-cases/lock-user-session.use-case.js";
+import { makeLogoutUserSessionRolloutUseCase } from "./application/use-cases/logout-user-session-rollout.use-case.js";
 import { makeLogoutUserSessionUseCase } from "./application/use-cases/logout-user-session.use-case.js";
 import { makeReleaseUserSessionLockUseCase } from "./application/use-cases/release-user-session-lock.use-case.js";
 import { makeRolloutGetUserLollipopActivationUseCase } from "./application/use-cases/rollout-get-user-lollipop-activation.use-case.js";
@@ -46,6 +47,7 @@ import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
+import { createClient as createSessionManagerInternalLegacyClient } from "./generated/io-session-manager-internal/client/index.js";
 
 const CLEANUP_TIMEOUT_MS = 2_000;
 
@@ -333,8 +335,21 @@ const createUseCases = (
       lollipopActivationPort: adapters.lollipopActivationCosmosAdapter,
     });
 
+  const logoutUserSessionRolloutUseCase = makeLogoutUserSessionRolloutUseCase({
+    logoutUserSessionUseCase: logoutUserSessionUseCase,
+    sessionPort: adapters.sessionCosmosAdapter,
+    sessionManagerInternalLegacyClient:
+      createSessionManagerInternalLegacyClient({
+        baseUrl:
+          config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
+        headers: {
+          "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY,
+        },
+      }),
+  });
+
   return {
-    logoutUserSessionUseCase,
+    logoutUserSessionUseCase: logoutUserSessionRolloutUseCase,
     lockUserSessionUseCase,
     releaseUserSessionLockUseCase,
     technicalLockUserSessionUseCase,
