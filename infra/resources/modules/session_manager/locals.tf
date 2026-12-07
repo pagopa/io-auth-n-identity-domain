@@ -304,7 +304,7 @@ locals {
     #########################################
     {
       name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL"
-      value = var.io_session_manager_internal_legacy.base_url
+      value = "${var.io_session_manager_internal.base_url}${var.io_session_manager_internal.base_path}"
     },
     {
       name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY"
