@@ -1,5 +1,6 @@
 import { GenericError } from "@pagopa/hexagonal-core";
 import type { SessionPort } from "@pagopa/io-auth-n-identity-session";
+import type { InvalidatePreviousUserStateUseCase } from "@pagopa/io-session-manager-core";
 import { err, ok, Result } from "neverthrow";
 
 import { Client as SessionManagerInternalLegacyClient } from "../../generated/io-session-manager-internal/client/index.js";
@@ -9,6 +10,7 @@ import { LogoutUserSessionUseCase } from "./logout-user-session.use-case.js";
 
 export type LogoutUserSessionRolloutDeps = {
   logoutUserSessionUseCase: LogoutUserSessionUseCase;
+  invalidatePreviousUserStateUseCase: InvalidatePreviousUserStateUseCase;
   sessionPort: Pick<SessionPort, "findActiveSession">;
   sessionManagerInternalLegacyClient: SessionManagerInternalLegacyClient;
 };
@@ -75,11 +77,19 @@ export const makeLogoutUserSessionRolloutUseCase =
     }
 
     switch (activeSessionResult.error.kind) {
-      case "NotFoundError":
+      case "NotFoundError": {
+        // A failed login can leave a Lollipop activation without a session:
+        // clean it up locally before delegating to the legacy service.
+        const invalidationResult =
+          await deps.invalidatePreviousUserStateUseCase(fiscalCode);
+        if (invalidationResult.isErr()) {
+          return err(invalidationResult.error);
+        }
         return await logoutUserSessionOnLegacy(
           fiscalCode,
           deps.sessionManagerInternalLegacyClient,
         );
+      }
       default: {
         const error = new GenericError(
           "Cannot logout user session due to an error while checking active session.",

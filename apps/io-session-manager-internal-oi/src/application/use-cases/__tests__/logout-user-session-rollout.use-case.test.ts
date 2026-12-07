@@ -4,6 +4,7 @@ import {
   NotFoundError,
 } from "@pagopa/hexagonal-core";
 import type { SessionPort } from "@pagopa/io-auth-n-identity-session";
+import type { InvalidatePreviousUserStateUseCase } from "@pagopa/io-session-manager-core";
 import { err, ok } from "neverthrow";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,11 +15,13 @@ import { makeLogoutUserSessionRolloutUseCase } from "../logout-user-session-roll
 const fiscalCode = FiscalCodeSchema.parse("ISPXNB32R82Y766D");
 
 const logoutUserSession = vi.fn<LogoutUserSessionUseCase>();
+const invalidatePreviousUserState = vi.fn<InvalidatePreviousUserStateUseCase>();
 const findActiveSession = vi.fn<SessionPort["findActiveSession"]>();
 const legacyFetch = vi.fn<typeof fetch>();
 
 const useCase = makeLogoutUserSessionRolloutUseCase({
   logoutUserSessionUseCase: logoutUserSession,
+  invalidatePreviousUserStateUseCase: invalidatePreviousUserState,
   sessionPort: { findActiveSession },
   sessionManagerInternalLegacyClient: createClient({
     baseUrl: "http://legacy.local",
@@ -44,9 +47,39 @@ describe("makeLogoutUserSessionRolloutUseCase", () => {
 
   describe("when no active session is found", () => {
     beforeEach(() => {
+      invalidatePreviousUserState.mockResolvedValue(ok(undefined));
       findActiveSession.mockResolvedValue(
         err(new NotFoundError("Session", "not found")),
       );
+    });
+
+    it("cleans up the local user state before calling the legacy service", async () => {
+      legacyFetch.mockResolvedValue(
+        new Response(JSON.stringify({ message: "ok" }), {
+          headers: { "content-type": "application/json" },
+          status: 200,
+        }),
+      );
+
+      await useCase({ fiscalCode });
+
+      expect(invalidatePreviousUserState).toHaveBeenCalledExactlyOnceWith(
+        fiscalCode,
+      );
+      expect(
+        invalidatePreviousUserState.mock.invocationCallOrder[0],
+      ).toBeLessThan(legacyFetch.mock.invocationCallOrder[0]);
+    });
+
+    it("returns the cleanup error without calling the legacy service", async () => {
+      const cleanupError = new GenericError("cleanup failed");
+      invalidatePreviousUserState.mockResolvedValue(err(cleanupError));
+
+      const result = await useCase({ fiscalCode });
+
+      expect(result).toEqual(err(cleanupError));
+      expect(legacyFetch).not.toHaveBeenCalled();
+      expect(logoutUserSession).not.toHaveBeenCalled();
     });
 
     it("logs out on the legacy service", async () => {
