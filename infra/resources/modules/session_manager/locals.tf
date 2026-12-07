@@ -303,7 +303,7 @@ locals {
     # To be removed in post-rollout cleanup #
     #########################################
     {
-      name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_URL"
+      name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL"
       value = var.io_session_manager_internal_legacy.base_url
     },
     {
