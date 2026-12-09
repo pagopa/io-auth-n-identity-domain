@@ -312,7 +312,7 @@ locals {
     },
     {
       name  = "SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES"
-      value = azurerm_key_vault_secret.sm_internal_fiscal_codes_whitelist.versionless_id
+      value = azurerm_key_vault_secret.sm_internal_ff_allowed_fiscal_codes.versionless_id
     },
     #########################################
   ]
