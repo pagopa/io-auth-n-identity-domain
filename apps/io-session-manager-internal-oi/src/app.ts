@@ -50,7 +50,8 @@ import { makeSoftDeleteUserSessionUseCase } from "./application/use-cases/soft-d
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
-import { createClient as createSessionManagerInternalLegacyClient } from "./generated/io-session-manager-internal/client/index.js";
+import { makeRolloutGetSessionStateUseCase } from "./application/use-cases/rollout-get-session-state.use-case.js";
+import { createClient } from "./generated/io-session-manager-internal/client/client.gen.js";
 
 const CLEANUP_TIMEOUT_MS = 2_000;
 
@@ -337,6 +338,16 @@ const createUseCases = (
     sessionPort: adapters.sessionCosmosAdapter,
     lockedProfilesPort: adapters.lockedProfilesAdapter,
   });
+
+  const rolloutGetSessionStateUseCase = makeRolloutGetSessionStateUseCase({
+    getSessionStateDeps: {
+      sessionPort: adapters.sessionCosmosAdapter,
+      lockedProfilesPort: adapters.lockedProfilesAdapter,
+    },
+    getSessionStateUseCase,
+    client: createClient({}),
+  });
+
   const rolloutGetUserLollipopActivationUseCase =
     makeRolloutGetUserLollipopActivationUseCase({
       lollipopActivationPort: adapters.lollipopActivationCosmosAdapter,
@@ -364,6 +375,7 @@ const createUseCases = (
     getSessionUseCase,
     getSessionStateUseCase,
     rolloutGetUserLollipopActivationUseCase,
+    rolloutGetSessionStateUseCase,
   };
 };
 
@@ -436,7 +448,7 @@ const mountRoutes = ({
   mountGetSessionHandler(server, useCases.getSessionUseCase, authorize);
   mountGetSessionStateHandler(
     server,
-    useCases.getSessionStateUseCase,
+    useCases.rolloutGetSessionStateUseCase,
     authorize,
   );
   mountRolloutGetUserLollipopActivationHandler(

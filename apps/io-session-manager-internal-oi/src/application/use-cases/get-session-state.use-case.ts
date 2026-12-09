@@ -36,7 +36,7 @@ export type GetSessionStateUseCase = UseCase<
   GenericError
 >;
 
-type GetSessionStateDeps = {
+export type GetSessionStateDeps = {
   sessionPort: Pick<SessionPort, "findActiveSession">;
   lockedProfilesPort: Pick<
     LockedProfilesPort,
