@@ -42,7 +42,13 @@ export interface OidcConfigPort {
   readonly getConfig: <E extends OidcEnvironment>(
     env: E,
   ) => Result<OidcConfigByEnv[E], ValidationError>;
-  readonly isUatFiscalCodeAllowed: (
+  /**
+   * PROD is unrestricted; other environments only allow the fiscal codes in
+   * their whitelist. Returns `ForbiddenError` when the environment is not
+   * configured.
+   */
+  readonly isFiscalCodeAllowed: (
+    env: OidcEnvironment,
     fiscalCode: FiscalCode,
   ) => Result<boolean, ForbiddenError>;
 }

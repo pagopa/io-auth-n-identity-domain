@@ -54,7 +54,7 @@ const aConfiguration = makeConfiguration(anAuthorizationEndpoint);
 
 const oidcConfigPort: OidcConfigPort = {
   getConfig: vi.fn(),
-  isUatFiscalCodeAllowed: vi.fn(),
+  isFiscalCodeAllowed: vi.fn(),
 };
 const makeTokens = (claims: unknown) => ({ claims: () => claims }) as never;
 
