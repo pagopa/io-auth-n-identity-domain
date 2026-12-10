@@ -83,7 +83,6 @@ export type HandleOidcCallbackOutput =
 export const makeHandleOidcCallbackUseCase =
   (
     deps: HandleOidcCallbackDeps,
-    config: { whitelistUatFiscalCode: string },
   ): UseCase<
     HandleOidcCallbackInput,
     HandleOidcCallbackOutput,
@@ -124,14 +123,20 @@ export const makeHandleOidcCallbackUseCase =
       return err(exchangeResult.error);
     }
 
-    if (
-      auxiliaryData.oidcConfigurationEnv === "UAT" &&
-      !config.whitelistUatFiscalCode.includes(
-        exchangeResult.value.claims.fiscalNumber,
-      )
-    ) {
+    if (auxiliaryData.oidcConfigurationEnv === "UAT")
+      {
+      const oidcConfigResult = deps.oidcPort.getOidcConfig(
+        auxiliaryData.oidcConfigurationEnv,
+      );
+      if (oidcConfigResult.isErr()) {
+        return err(oidcConfigResult.error);
+      }
+      const oidcConfig = oidcConfigResult.value;
+
+      if (!oidcConfig.fiscalCodeWhitelist.has(exchangeResult.value.claims.fiscalNumber)) {
       return err(new ForbiddenError());
     }
+  }
 
     const idTokenClaims = exchangeResult.value.claims;
 

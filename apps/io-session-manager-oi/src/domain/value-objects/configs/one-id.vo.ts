@@ -1,5 +1,5 @@
-import { NonEmptyStringSchema } from "@pagopa/hexagonal-core";
-import { HttpUrlCodec } from "@pagopa/io-auth-n-identity-domain";
+import { FiscalCodeSchema, NonEmptyStringSchema } from "@pagopa/hexagonal-core";
+import { commaSeparatedSetOf, HttpUrlCodec } from "@pagopa/io-auth-n-identity-domain";
 import { z } from "zod";
 
 
@@ -12,6 +12,10 @@ export const OneIdConfigSchema = z.object({
   ONEID_UAT_CLIENT_ID: NonEmptyStringSchema.optional(),
   ONEID_UAT_CLIENT_SECRET: NonEmptyStringSchema.optional(),
   ONEID_UAT_ISSUER: HttpUrlCodec.optional(),
+
+  ALLOWED_UAT_OI_FISCAL_CODES: commaSeparatedSetOf(FiscalCodeSchema)
+    .or(z.literal("").transform(() => undefined))
+    .optional(),
 });
 
 export type OneIdConfig = z.infer<typeof OneIdConfigSchema>;

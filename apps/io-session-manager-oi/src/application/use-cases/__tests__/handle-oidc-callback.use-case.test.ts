@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuxiliaryDataPort } from "../../../domain/ports/outbound/auxiliary-data.port.js";
 import { IdentityAssertionFetcherPort } from "../../../domain/ports/outbound/identity-assertion-fetcher.port.js";
+import type { OidcConfig } from "../../../domain/ports/outbound/oidc-config.port.js";
 import { OidcClientPort } from "../../../domain/ports/outbound/oidc.port.js";
 import type { IdentityAssertion } from "../../../domain/value-objects/assertion.vo.js";
 import {
@@ -99,6 +100,14 @@ const IDENTITY_ASSERTION: IdentityAssertion = {
 const CLIENT_SESSION_TOKEN =
   "session-id.plain-token" as unknown as ClientSessionToken;
 
+const OIDC_CONFIG: OidcConfig = {
+  clientId: "a-client-id" as NonEmptyString,
+  clientSecret: "a-client-secret" as NonEmptyString,
+  baseUrl: new URL("https://oneid.example.com"),
+  redirectUri: new URL("https://app.example.com/callback"),
+  fiscalCodeWhitelist: new Set([CLAIMS.fiscalNumber as FiscalCode]),
+};
+
 const retrieveMock = vi.fn().mockResolvedValue(ok(AUXILIARY_DATA));
 const auxiliaryDataPort = {
   retrieve: retrieveMock,
@@ -107,8 +116,10 @@ const auxiliaryDataPort = {
 const exchangeMock = vi
   .fn()
   .mockResolvedValue(ok({ claims: CLAIMS, accessToken: ACCESS_TOKEN }));
+const getOidcConfigMock = vi.fn<OidcClientPort["getOidcConfig"]>();
 const oidcPort = {
   exchange: exchangeMock,
+  getOidcConfig: getOidcConfigMock,
 } as unknown as OidcClientPort;
 
 const getAssertionMock = vi.fn().mockResolvedValue(ok(IDENTITY_ASSERTION));
@@ -137,15 +148,8 @@ const handleOidcCallbackDeps = {
   authEventPort: { sendEvent: sendEventMock },
 };
 
-const makeHandleOidcCallbackUseCaseWithWhitelist = (
-  whitelistUatFiscalCode: string,
-) =>
-  makeHandleOidcCallbackUseCase(handleOidcCallbackDeps, {
-    whitelistUatFiscalCode,
-  });
-
-const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCaseWithWhitelist(
-  CLAIMS.fiscalNumber,
+const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase(
+  handleOidcCallbackDeps,
 );
 
 beforeEach(() => {
@@ -153,6 +157,7 @@ beforeEach(() => {
   exchangeMock
     .mockReset()
     .mockResolvedValue(ok({ claims: CLAIMS, accessToken: ACCESS_TOKEN }));
+  getOidcConfigMock.mockReset().mockReturnValue(ok(OIDC_CONFIG));
   getAssertionMock.mockReset().mockResolvedValue(ok(IDENTITY_ASSERTION));
   validateProfileLocksUseCase.mockReset().mockResolvedValue(ok(undefined));
   vi.mocked(activateUserSessionUseCase)
@@ -179,16 +184,22 @@ describe("makeHandleOidcCallbackUseCase", () => {
       retrieveMock.mockResolvedValueOnce(
         ok({ ...AUXILIARY_DATA, oidcConfigurationEnv: "UAT" }),
       );
-      const useCase = makeHandleOidcCallbackUseCaseWithWhitelist(
-        "NOT_THE_ALLOWED_FISCAL_CODE",
+      getOidcConfigMock.mockReturnValueOnce(
+        ok({
+          ...OIDC_CONFIG,
+          fiscalCodeWhitelist: new Set([
+            "NOT_THE_ALLOWED_FISCAL_CODE" as FiscalCode,
+          ]),
+        }),
       );
 
-      const result = await useCase({
+      const result = await handleOidcCallbackUseCase({
         callback: SUCCESS_CALLBACK,
         ipAddress: IP_ADDRESS,
       });
 
       expect(result._unsafeUnwrapErr()).toEqual(new ForbiddenError());
+      expect(getOidcConfigMock).toHaveBeenCalledExactlyOnceWith("UAT");
       expect(exchangeMock).toHaveBeenCalledExactlyOnceWith({
         env: "UAT",
         code: CODE,
@@ -216,14 +227,11 @@ describe("makeHandleOidcCallbackUseCase", () => {
       });
       expect(getAssertionMock).toHaveBeenCalledOnce();
       expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+      expect(getOidcConfigMock).toHaveBeenCalledExactlyOnceWith("UAT");
     });
 
     it("does not apply the UAT whitelist to PROD logins", async () => {
-      const useCase = makeHandleOidcCallbackUseCaseWithWhitelist(
-        "NOT_THE_ALLOWED_FISCAL_CODE",
-      );
-
-      const result = await useCase({
+      const result = await handleOidcCallbackUseCase({
         callback: SUCCESS_CALLBACK,
         ipAddress: IP_ADDRESS,
       });
@@ -234,6 +242,24 @@ describe("makeHandleOidcCallbackUseCase", () => {
       });
       expect(getAssertionMock).toHaveBeenCalledOnce();
       expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+      expect(getOidcConfigMock).not.toHaveBeenCalled();
+    });
+
+    it("propagates an OIDC configuration error for UAT logins", async () => {
+      retrieveMock.mockResolvedValueOnce(
+        ok({ ...AUXILIARY_DATA, oidcConfigurationEnv: "UAT" }),
+      );
+      const configError = new GenericError("OIDC configuration unavailable");
+      getOidcConfigMock.mockReturnValueOnce(err(configError));
+
+      const result = await handleOidcCallbackUseCase({
+        callback: SUCCESS_CALLBACK,
+        ipAddress: IP_ADDRESS,
+      });
+
+      expect(result._unsafeUnwrapErr()).toBe(configError);
+      expect(getAssertionMock).not.toHaveBeenCalled();
+      expect(activateUserSessionUseCase).not.toHaveBeenCalled();
     });
   });
 

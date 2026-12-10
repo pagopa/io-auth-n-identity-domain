@@ -40,6 +40,7 @@ const anEnvConfig: OidcConfig = {
   clientSecret: "a-client-secret" as NonEmptyString,
   baseUrl: new URL(anIssuer),
   redirectUri: new URL("https://app.example.com/api/auth/v2/callback"),
+  fiscalCodeWhitelist: new Set([aFiscalCode]),
 };
 
 const aValidRawClaims = {
@@ -308,6 +309,31 @@ describe("OpenIdClientAdapter#getAuthorizationEndpoint", () => {
       err(
         new GenericError(
           "Invalid authorization_endpoint from OIDC discovery: not-a-url",
+        ),
+      ),
+    );
+  });
+});
+
+describe("OpenIdClientAdapter#getOidcConfig", () => {
+  it("returns the configuration from the config port for the requested environment", () => {
+    const result = adapter.getOidcConfig("UAT");
+
+    expect(result).toEqual(ok(anEnvConfig));
+    expect(oidcConfigPort.getConfig).toHaveBeenCalledExactlyOnceWith("UAT");
+  });
+
+  it("maps a missing environment configuration to GenericError", () => {
+    vi.mocked(oidcConfigPort.getConfig).mockReturnValue(
+      err(new ValidationError("missing config")),
+    );
+
+    const result = adapter.getOidcConfig("UAT");
+
+    expect(result).toEqual(
+      err(
+        new GenericError(
+          "Missing OIDC configuration: Validation error: missing config",
         ),
       ),
     );

@@ -2,6 +2,7 @@ import { ValidationError } from "@pagopa/hexagonal-core";
 import { describe, expect, it } from "vitest";
 
 import { OneIdConfigSchema } from "../../../domain/value-objects/configs/one-id.vo.js";
+import { aFiscalCode } from "../../../__mocks__/session.mocks.js";
 import { InMemoryOidcConfigAdapter } from "../in-memory-oidc-config.adapter.js";
 
 const PROD_ISSUER = "https://oneid.example.com";
@@ -26,6 +27,7 @@ describe("InMemoryOidcConfigAdapter", () => {
       clientSecret: "prod-client-secret",
       baseUrl: new URL(PROD_ISSUER),
       redirectUri: new URL(REDIRECT_URI),
+      fiscalCodeWhitelist: new Set(),
     });
   });
 
@@ -44,6 +46,7 @@ describe("InMemoryOidcConfigAdapter", () => {
       ONEID_UAT_CLIENT_ID: "uat-client-id",
       ONEID_UAT_CLIENT_SECRET: "uat-client-secret",
       ONEID_UAT_ISSUER: UAT_ISSUER,
+      ALLOWED_UAT_OI_FISCAL_CODES: aFiscalCode,
     });
     const result = new InMemoryOidcConfigAdapter(config).getConfig("UAT");
 
@@ -53,7 +56,20 @@ describe("InMemoryOidcConfigAdapter", () => {
       clientSecret: "uat-client-secret",
       baseUrl: new URL(UAT_ISSUER),
       redirectUri: new URL(REDIRECT_URI),
+      fiscalCodeWhitelist: new Set([aFiscalCode]),
     });
+  });
+
+  it("uses an empty whitelist when no UAT fiscal codes are configured", () => {
+    const config = OneIdConfigSchema.parse({
+      ...aProdConfig,
+      ONEID_UAT_CLIENT_ID: "uat-client-id",
+      ONEID_UAT_CLIENT_SECRET: "uat-client-secret",
+      ONEID_UAT_ISSUER: UAT_ISSUER,
+    });
+    const result = new InMemoryOidcConfigAdapter(config).getConfig("UAT");
+
+    expect(result._unsafeUnwrap().fiscalCodeWhitelist).toEqual(new Set());
   });
 
   it.each([

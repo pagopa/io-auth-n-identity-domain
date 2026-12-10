@@ -499,9 +499,6 @@ const createUseCases = (
       validateProfileLocksUseCase,
       activateUserSessionUseCase,
     },
-    {
-      whitelistUatFiscalCode: config.ALLOWED_UAT_OI_FISCAL_CODES,
-    },
   );
 
   const fastLoginUseCase = makeFastLoginUseCase({

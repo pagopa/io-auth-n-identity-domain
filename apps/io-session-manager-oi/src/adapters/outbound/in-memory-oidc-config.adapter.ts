@@ -7,12 +7,14 @@ import {
 } from "../../domain/ports/outbound/oidc-config.port.js";
 import { OneIdConfig } from "../../domain/value-objects/configs/one-id.vo.js";
 import { OidcEnvironment } from "../../domain/value-objects/oidc.vo.js";
+import { FiscalCode } from "../../generated/io-profile/index.js";
 
 export class InMemoryOidcConfigAdapter implements OidcConfigPort {
   private readonly configByEnv: Partial<Record<OidcEnvironment, OidcConfig>>;
 
   constructor(env: OneIdConfig) {
     const redirectUri = env.ONEID_PROD_REDIRECT_URI;
+    const fiscalCodeWhitelist: Set<FiscalCode> = env.ALLOWED_UAT_OI_FISCAL_CODES ?? new Set<FiscalCode>();
 
     this.configByEnv = {
       PROD: {
@@ -20,6 +22,7 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
         clientSecret: env.ONEID_PROD_CLIENT_SECRET,
         baseUrl: env.ONEID_PROD_ISSUER,
         redirectUri,
+        fiscalCodeWhitelist,
       },
       ...(env.ONEID_UAT_CLIENT_ID &&
       env.ONEID_UAT_CLIENT_SECRET &&
@@ -30,6 +33,7 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
               clientSecret: env.ONEID_UAT_CLIENT_SECRET,
               baseUrl: env.ONEID_UAT_ISSUER,
               redirectUri,
+              fiscalCodeWhitelist,
             },
           }
         : {}),

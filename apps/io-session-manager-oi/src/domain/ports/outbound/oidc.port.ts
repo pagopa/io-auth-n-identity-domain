@@ -8,6 +8,7 @@ import {
   OidcAuthTokens,
   type OidcEnvironment,
 } from "../../value-objects/oidc.vo.js";
+import { OidcConfig } from "./oidc-config.port.js";
 
 /**
  * Parameters required to exchange an OIDC authorization code for tokens.
@@ -39,4 +40,8 @@ export interface OidcClientPort {
   readonly getAuthorizationEndpoint: (
     env: OidcEnvironment,
   ) => Promise<Result<URL, GenericError>>;
+
+  readonly getOidcConfig:(
+    env: OidcEnvironment,
+  ) => Result<OidcConfig, GenericError>;
 }

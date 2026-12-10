@@ -52,14 +52,23 @@ vi.mock("@pagopa/redis/node-client", () => ({
   createRedisClusterClient: mocks.redis,
   createRedisManagedIdentityClusterClient: mocks.managedRedis,
 }));
-vi.mock("@pagopa/redis/object-wrapper");
-vi.mock("@pagopa/redis/set-wrapper");
+vi.mock("@pagopa/redis/object-wrapper", () => ({
+  RedisObjectWrapper: vi.fn(),
+}));
+vi.mock("@pagopa/redis/set-wrapper", () => ({
+  RedisSetWrapper: vi.fn(),
+}));
 vi.mock("@pagopa/azure-sdk/data-tables");
 vi.mock("@pagopa/io-auth-n-identity-session/adapters");
 vi.mock("@pagopa/io-session-manager-core");
 vi.mock("../adapters/outbound/auth-event-service-bus.adapter.js");
 vi.mock("../adapters/outbound/auxiliary-data.adapter.js");
-vi.mock("../adapters/outbound/blocked-users-redis.adapter.js");
+vi.mock(
+  "../adapters/outbound/technical-locked-profiles-redis.adapter.js",
+  () => ({
+    TechnicalLockedProfilesRedisAdapter: vi.fn(),
+  }),
+);
 vi.mock("../adapters/outbound/in-memory-oidc-config.adapter.js");
 vi.mock("../adapters/outbound/io-fast-login.adapter.js");
 vi.mock("../adapters/outbound/io-lollipop.adapter.js");

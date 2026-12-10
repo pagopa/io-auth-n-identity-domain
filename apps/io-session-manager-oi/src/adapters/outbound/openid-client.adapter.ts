@@ -142,6 +142,20 @@ export class OpenIdClientAdapter implements OidcClientPort {
     }
   }
 
+  getOidcConfig(
+    env: OidcEnvironment,
+  ): Result<OidcConfig, GenericError> {
+    const envConfigResult = this.oidcConfigPort.getConfig(env);
+    if (envConfigResult.isErr()) {
+      return err(
+        new GenericError(
+          `Missing OIDC configuration: ${envConfigResult.error.message}`,
+        ),
+      );
+    }
+    return ok(envConfigResult.value);
+  }
+
   /**
    * Resolves env config and discovered provider metadata, mapping failures to
    * {@link GenericError} so callers share the same error contract.
