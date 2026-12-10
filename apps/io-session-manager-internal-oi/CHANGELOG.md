@@ -1,5 +1,12 @@
 # io-session-manager-internal-oi
 
+## 0.7.0
+
+### Minor Changes
+
+- 7c75e55: Add logout user session rollout use case that soft deletes the user session on the legacy IO Session Manager Internal service before logging out on the current one
+- a5ed25e: Add `POST /api/auth/v2/sessions/{fiscalCode}/soft-delete` and a matching Bruno request. The endpoint invalidates the session and Lollipop data without emitting a logout event.
+
 ## 0.6.0
 
 ### Minor Changes

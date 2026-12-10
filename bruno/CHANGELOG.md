@@ -1,5 +1,11 @@
 # io-auth-n-identity-bruno-collections
 
+## 0.10.0
+
+### Minor Changes
+
+- a5ed25e: Add `POST /api/auth/v2/sessions/{fiscalCode}/soft-delete` and a matching Bruno request. The endpoint invalidates the session and Lollipop data without emitting a logout event.
+
 ## 0.9.0
 
 ### Minor Changes
