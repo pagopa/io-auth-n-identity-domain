@@ -221,10 +221,10 @@ paths:
   /sessions/{fiscalCode}/soft-delete:
     post:
       operationId: softDeleteUserSession
-      summary: Delete user session and invalidate lollipop activation, without revoking pubkey. (New data model utility endpoint)
+      summary: Delete user session and revoke the Lollipop public key. (New data model utility endpoint)
       description: |-
-        Use this operation to invalidate the user session and disable the lollipop activation.
-        This operation doesn't revoke the pubkey and is used within the new session data model rollout plan
+        Use this operation to invalidate the user session, disable the Lollipop activation, and revoke the public key if an assertion reference exists.
+        This operation does not emit a logout event and is used within the new session data model rollout plan.
       parameters:
         - $ref: "#/components/parameters/FiscalCode"
       responses:
