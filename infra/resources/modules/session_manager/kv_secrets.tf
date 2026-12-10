@@ -28,8 +28,8 @@ resource "azurerm_key_vault_secret" "sm_io_fast_login_api_key" {
   tags = var.tags
 }
 
-resource "azurerm_key_vault_secret" "sm_internal_io_sm_int_api_key" {
-  name         = "sm-internal-io-sm-int-api-key"
+resource "azurerm_key_vault_secret" "sms_io_sm_int_weu_api_key" {
+  name         = "sms-io-sm-int-weu-api-key"
   key_vault_id = var.key_vault.id
 
   value_wo         = "TODO"
