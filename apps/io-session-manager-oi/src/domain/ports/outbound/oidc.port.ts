@@ -1,6 +1,7 @@
 import {
   type AuthenticationError,
   type GenericError,
+  type FiscalCode,
 } from "@pagopa/hexagonal-core";
 import { type Result } from "neverthrow";
 
@@ -44,4 +45,9 @@ export interface OidcClientPort {
   readonly getOidcConfig:(
     env: OidcEnvironment,
   ) => Result<OidcConfig, GenericError>;
+
+  readonly isFiscalCodeAllowed: (
+    env: OidcEnvironment,
+    fiscalCode: FiscalCode,
+  ) => Result<boolean, GenericError>;
 }

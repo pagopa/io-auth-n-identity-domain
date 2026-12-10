@@ -123,20 +123,19 @@ export const makeHandleOidcCallbackUseCase =
       return err(exchangeResult.error);
     }
 
-    if (auxiliaryData.oidcConfigurationEnv === "UAT")
-      {
-      const oidcConfigResult = deps.oidcPort.getOidcConfig(
-        auxiliaryData.oidcConfigurationEnv,
-      );
-      if (oidcConfigResult.isErr()) {
-        return err(oidcConfigResult.error);
-      }
-      const oidcConfig = oidcConfigResult.value;
-
-      if (!oidcConfig.fiscalCodeWhitelist.has(exchangeResult.value.claims.fiscalNumber)) {
-      return err(new ForbiddenError());
+    const isFiscalCodeAllowedResult = deps.oidcPort.isFiscalCodeAllowed(
+      auxiliaryData.oidcConfigurationEnv,
+      exchangeResult.value.claims.fiscalNumber,
+    );
+    if (isFiscalCodeAllowedResult.isErr()) {
+      return err(isFiscalCodeAllowedResult.error);
     }
-  }
+
+    if (!isFiscalCodeAllowedResult.value) {
+      return err(
+        new ForbiddenError()
+      );
+    }
 
     const idTokenClaims = exchangeResult.value.claims;
 

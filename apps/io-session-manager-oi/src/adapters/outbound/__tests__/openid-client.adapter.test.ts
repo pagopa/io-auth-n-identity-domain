@@ -340,6 +340,50 @@ describe("OpenIdClientAdapter#getOidcConfig", () => {
   });
 });
 
+describe("OpenIdClientAdapter#isFiscalCodeAllowed", () => {
+  it("allows all fiscal codes outside UAT without reading the UAT whitelist", () => {
+    const result = adapter.isFiscalCodeAllowed(
+      "PROD",
+      "RSSMRA80A01H501U" as typeof aFiscalCode,
+    );
+
+    expect(result).toEqual(ok(true));
+    expect(oidcConfigPort.getConfig).not.toHaveBeenCalled();
+  });
+
+  it("returns true when the fiscal code is present in the environment whitelist", () => {
+    const result = adapter.isFiscalCodeAllowed("UAT", aFiscalCode);
+
+    expect(result).toEqual(ok(true));
+    expect(oidcConfigPort.getConfig).toHaveBeenCalledExactlyOnceWith("UAT");
+  });
+
+  it("returns false when the fiscal code is not present in the environment whitelist", () => {
+    const result = adapter.isFiscalCodeAllowed(
+      "UAT",
+      "RSSMRA80A01H501U" as typeof aFiscalCode,
+    );
+
+    expect(result).toEqual(ok(false));
+  });
+
+  it("maps a missing environment configuration to GenericError", () => {
+    vi.mocked(oidcConfigPort.getConfig).mockReturnValue(
+      err(new ValidationError("missing config")),
+    );
+
+    const result = adapter.isFiscalCodeAllowed("UAT", aFiscalCode);
+
+    expect(result).toEqual(
+      err(
+        new GenericError(
+          "Missing OIDC configuration: Validation error: missing config",
+        ),
+      ),
+    );
+  });
+});
+
 describe("OpenIdClientAdapter#warmUp", () => {
   it("discovers configuration for the requested environments", async () => {
     await adapter.warmUp(new Set(["PROD", "UAT"]));
