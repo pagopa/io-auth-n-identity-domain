@@ -32,7 +32,7 @@ resource "azurerm_key_vault_secret" "sm_internal_io_sm_int_api_key" {
   name         = "sm-internal-io-sm-int-api-key"
   key_vault_id = var.key_vault.id
 
-  value_wo         = ""
+  value_wo         = "TODO"
   value_wo_version = 1
 
   tags = var.tags
