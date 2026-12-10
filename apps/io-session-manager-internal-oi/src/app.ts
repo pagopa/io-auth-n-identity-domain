@@ -25,12 +25,14 @@ import { mountGetSessionStateHandler } from "./adapters/inbound/fastify/get-sess
 import { mountGetSessionHandler } from "./adapters/inbound/fastify/get-session.handler.js";
 import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check.handler.js";
 import { mountLockUserSessionHandler } from "./adapters/inbound/fastify/lock-user-session.handler.js";
+import { mountLogoutUserSessionHandler } from "./adapters/inbound/fastify/logout-user-session.handler.js";
 import {
   type AuthorizationMiddleware,
   makeAuthorizationMiddleware,
 } from "./adapters/inbound/fastify/middlewares/authorization.middleware.js";
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountRolloutGetUserLollipopActivationHandler } from "./adapters/inbound/fastify/rollout-get-user-lollipop-activation.handler.js";
+import { mountSoftDeleteUserSessionHandler } from "./adapters/inbound/fastify/soft-delete-user-session.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
 import { makeGetSessionStateUseCase } from "./application/use-cases/get-session-state.use-case.js";
@@ -38,9 +40,11 @@ import { makeGetSessionUseCase } from "./application/use-cases/get-session.use-c
 import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-case.js";
 import { makeInvalidateSessionTokenCacheUseCase } from "./application/use-cases/invalidate-session-token-cache.js";
 import { makeLockUserSessionUseCase } from "./application/use-cases/lock-user-session.use-case.js";
+import { makeLogoutUserSessionUseCase } from "./application/use-cases/logout-user-session.use-case.js";
 import { makeReleaseUserSessionLockUseCase } from "./application/use-cases/release-user-session-lock.use-case.js";
 import { makeRolloutGetUserLollipopActivationUseCase } from "./application/use-cases/rollout-get-user-lollipop-activation.use-case.js";
 import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-event.js";
+import { makeSoftDeleteUserSessionUseCase } from "./application/use-cases/soft-delete-user-session.use-case.js";
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
@@ -291,6 +295,16 @@ const createUseCases = (
       platformInternalPort: adapters.platformInternalAdapter,
     });
 
+  const logoutUserSessionUseCase = makeLogoutUserSessionUseCase({
+    sendLogoutEventUseCase,
+    invalidateSessionTokenCacheUseCase,
+    invalidatePreviousUserStateUseCase,
+  });
+  const softDeleteUserSessionUseCase = makeSoftDeleteUserSessionUseCase({
+    invalidateSessionTokenCacheUseCase,
+    invalidatePreviousUserStateUseCase,
+  });
+
   const lockUserSessionUseCase = makeLockUserSessionUseCase({
     lockedProfilesPort: adapters.lockedProfilesAdapter,
     notificationPort: adapters.notificationStorageQueueAdapter,
@@ -326,6 +340,8 @@ const createUseCases = (
     });
 
   return {
+    logoutUserSessionUseCase,
+    softDeleteUserSessionUseCase,
     lockUserSessionUseCase,
     releaseUserSessionLockUseCase,
     technicalLockUserSessionUseCase,
@@ -371,6 +387,16 @@ const mountRoutes = ({
   server: FastifyInstance;
   useCases: ReturnType<typeof createUseCases>;
 }) => {
+  mountLogoutUserSessionHandler(
+    server,
+    useCases.logoutUserSessionUseCase,
+    authorize,
+  );
+  mountSoftDeleteUserSessionHandler(
+    server,
+    useCases.softDeleteUserSessionUseCase,
+    authorize,
+  );
   mountLockUserSessionHandler(
     server,
     useCases.lockUserSessionUseCase,
