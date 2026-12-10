@@ -42,10 +42,6 @@ export interface OidcClientPort {
     env: OidcEnvironment,
   ) => Promise<Result<URL, GenericError>>;
 
-  readonly getOidcConfig:(
-    env: OidcEnvironment,
-  ) => Result<OidcConfig, GenericError>;
-
   readonly isFiscalCodeAllowed: (
     env: OidcEnvironment,
     fiscalCode: FiscalCode,
