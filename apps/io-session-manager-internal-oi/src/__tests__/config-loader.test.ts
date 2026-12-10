@@ -16,9 +16,7 @@ const sharedEnvironment = {
   PORT: "8080",
   PLATFORM_PROXY_API_URL: "http://localhost:3009/",
   PLATFORM_PROXY_API_BASE_PATH: "/api/platform-internal/v1",
-  SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: "http://localhost:7071",
-  SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "local-functions-key",
-  SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES:
+  IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES:
     " ISPXNB32R82Y766D ",
   AUTH_SESSIONS_TOPIC_NAME: "auth-sessions",
   COSMOSDB_NAME: "io-auth-SM",
@@ -75,10 +73,7 @@ describe("createConfigLoader", () => {
         baseEnvironment.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL,
       ),
       PLATFORM_PROXY_API_URL: new URL(baseEnvironment.PLATFORM_PROXY_API_URL),
-      SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: new URL(
-        baseEnvironment.SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL,
-      ),
-      SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: new Set([
+      IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: new Set([
         "ISPXNB32R82Y766D",
       ]),
       PORT: 8080,
@@ -100,15 +95,13 @@ describe("createConfigLoader", () => {
       IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL: new URL(
         productionEnvironment.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL,
       ),
+      IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: new Set([
+        "ISPXNB32R82Y766D",
+      ]),
       PLATFORM_PROXY_API_URL: new URL(
         productionEnvironment.PLATFORM_PROXY_API_URL,
       ),
-      SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: new URL(
-        productionEnvironment.SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL,
-      ),
-      SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: new Set([
-        "ISPXNB32R82Y766D",
-      ]),
+
       PORT: 3000,
     });
   });
@@ -136,7 +129,7 @@ describe("createConfigLoader", () => {
     { HOST: "" },
     { HOST: "invalid-host" },
     { NODE_ENV: "invalid" },
-    { SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: "invalid" },
+    { IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: "invalid" },
     { HOST: undefined },
     { PORT: undefined },
     { NODE_ENV: undefined },

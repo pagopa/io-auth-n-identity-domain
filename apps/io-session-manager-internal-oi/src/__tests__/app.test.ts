@@ -48,9 +48,9 @@ const config = ConfigSchema.parse({
   NODE_ENV: "development",
   PLATFORM_PROXY_API_URL: "http://localhost:3009",
   PLATFORM_PROXY_API_BASE_PATH: "/api/platform-internal/v1",
-  SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: "http://legacy-session-manager:7071",
-  SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "local-functions-key",
-  SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES:
+  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL: "http://legacy-session-manager:7071",
+  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "local-functions-key",
+  IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES:
     "ISPXNB32R82Y766D",
   AUTH_SESSIONS_TOPIC_NAME: "auth-sessions",
   SERVICE_BUS_CONNECTION_STRING:
@@ -71,9 +71,6 @@ const config = ConfigSchema.parse({
     "UseDevelopmentStorage=true",
   LOCKED_PROFILES_TABLE_NAME: "locked-profiles",
   LOCKED_PROFILES_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true",
-  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL:
-    "http://localhost:7071/api/v1",
-  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "legacy-api-key",
 });
 const packageInfo: PackageInfo = {
   name: "io-session-manager-internal-oi",

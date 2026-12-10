@@ -311,7 +311,7 @@ locals {
       value = azurerm_key_vault_secret.sms_io_sm_int_weu_api_key.versionless_id
     },
     {
-      name  = "SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES"
+      name  = "IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES"
       value = azurerm_key_vault_secret.sm_internal_ff_allowed_fiscal_codes.versionless_id
     },
     #########################################

@@ -5,9 +5,9 @@ import { commaSeparatedSetOf } from "@pagopa/io-auth-n-identity-domain";
 import { z } from "zod";
 
 export const RolloutRedirectSessionManagerConfigSchema = z.object({
-  SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL: HttpUrlCodec,
-  SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: NonEmptyStringSchema,
-  SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: commaSeparatedSetOf(
+  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL: HttpUrlCodec,
+  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: NonEmptyStringSchema,
+  IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES: commaSeparatedSetOf(
     FiscalCodeSchema,
   )
     .or(z.literal("").transform(() => undefined))

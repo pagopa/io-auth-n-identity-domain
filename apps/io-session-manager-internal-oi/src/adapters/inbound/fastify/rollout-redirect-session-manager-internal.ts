@@ -31,13 +31,13 @@ export const registerLegacySessionManagerRedirectForRollout = (
   config: RolloutRedirectSessionManagerConfig,
 ): void => {
   const client = createClient({
-    baseUrl: config.SESSION_MANAGER_INTERNAL_LEGACY_BASE_URL.toString(),
+    baseUrl: config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
     headers: {
-      "X-Functions-Key": config.SESSION_MANAGER_INTERNAL_LEGACY_API_KEY, // TODO: try to use auth property instead of explicit header if possible
+      "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY, // TODO: try to use auth property instead of explicit header if possible
     },
   });
   const whitelist = new Set(
-    config.SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES,
+    config.IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES,
   );
 
   server.addHook("preHandler", async (request, reply) => {
