@@ -20,7 +20,7 @@ export const OneIdConfigSchema = z.object({
   ONEID_UAT_ISSUER: HttpUrlCodec.or(
     z.literal("").transform(() => undefined),
   ).optional(),
-  ONEID_UAT_CF_WHITELIST: commaSeparatedSetOf(FiscalCodeSchema)
+  ONEID_UAT_ALLOWED_FISCAL_CODES: commaSeparatedSetOf(FiscalCodeSchema)
     .or(z.literal("").transform(() => undefined))
     .optional(),
 

@@ -117,28 +117,27 @@ export const makeHandleOidcCallbackUseCase =
       idpEntityId: idTokenClaims.idpEntityId,
     };
 
-    /****************************/
-    /* UAT whitelist validation */
-    /****************************/
-    if (auxiliaryData.oidcConfigurationEnv === "UAT") {
-      const isUatFiscalCodeAllowed = deps.oidcConfigPort.isUatFiscalCodeAllowed(
-        idTokenClaims.fiscalNumber,
-      );
-      if (isUatFiscalCodeAllowed.isErr()) {
-        return err(isUatFiscalCodeAllowed.error);
-      }
-      if (!isUatFiscalCodeAllowed.value) {
-        logger.trackEvent({
-          name: "ioweb-auth.oidc.callback.whitelist.error",
-          properties: {
-            samplingEnabled: false,
-            ...identityProperties,
-            minAuthLevel: auxiliaryData.minAuthLevel,
-            failureReason: "cf_not_in_whitelist",
-          },
-        });
-        return err(new ForbiddenError());
-      }
+    /*************************************/
+    /*   Allowed Fiscal code validation  */
+    /*************************************/
+    const isFiscalCodeAllowed = deps.oidcConfigPort.isFiscalCodeAllowed(
+      auxiliaryData.oidcConfigurationEnv,
+      idTokenClaims.fiscalNumber,
+    );
+    if (isFiscalCodeAllowed.isErr()) {
+      return err(isFiscalCodeAllowed.error);
+    }
+    if (!isFiscalCodeAllowed.value) {
+      logger.trackEvent({
+        name: "ioweb-auth.oidc.callback.whitelist.error",
+        properties: {
+          samplingEnabled: false,
+          ...identityProperties,
+          minAuthLevel: auxiliaryData.minAuthLevel,
+          failureReason: "cf_not_in_whitelist",
+        },
+      });
+      return err(new ForbiddenError());
     }
 
     /***********************************/

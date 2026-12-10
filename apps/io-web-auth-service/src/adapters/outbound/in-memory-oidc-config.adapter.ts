@@ -33,14 +33,14 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
       ...(env.ONEID_UAT_CLIENT_ID &&
       env.ONEID_UAT_CLIENT_SECRET &&
       env.ONEID_UAT_ISSUER &&
-      env.ONEID_UAT_CF_WHITELIST
+      env.ONEID_UAT_ALLOWED_FISCAL_CODES
         ? {
             UAT: {
               clientId: env.ONEID_UAT_CLIENT_ID,
               clientSecret: env.ONEID_UAT_CLIENT_SECRET,
               baseUrl: env.ONEID_UAT_ISSUER,
               redirectUri,
-              fiscalCodeWhitelist: env.ONEID_UAT_CF_WHITELIST,
+              fiscalCodeWhitelist: env.ONEID_UAT_ALLOWED_FISCAL_CODES,
             },
           }
         : {}),
@@ -62,15 +62,19 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
     return ok(config as OidcConfigByEnv[E]);
   }
 
-  isUatFiscalCodeAllowed(
+  isFiscalCodeAllowed(
+    env: OidcEnvironment,
     fiscalCode: FiscalCode,
   ): Result<boolean, ForbiddenError> {
-    const maybeUatConfig = this.configByEnv.UAT;
+    if (env === "PROD") {
+      return ok(true);
+    }
 
-    if (!maybeUatConfig) {
+    const config = this.configByEnv[env];
+    if (!config) {
       return err(new ForbiddenError());
     }
 
-    return ok(maybeUatConfig.fiscalCodeWhitelist.has(fiscalCode));
+    return ok(config.fiscalCodeWhitelist.has(fiscalCode));
   }
 }
