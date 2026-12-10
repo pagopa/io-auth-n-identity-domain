@@ -88,6 +88,16 @@ components:
       required:
         - message
       description: User session logout operation succeeded.
+    SoftDeleteUserSessionOutputResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          enum:
+            - ok
+      required:
+        - message
+      description: User session soft-delete operation succeeded.
     GetSessionStateOutputResponse:
       type: object
       properties:
@@ -333,6 +343,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LogoutUserSessionOutputResponse"
+        "400":
+          description: Bad request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Operation forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: There was an error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /sessions/{fiscalCode}/soft-delete:
+    post:
+      description: Invalidate the user session and disable the lollipop params to prevent Fast Login token refresh, without emitting a logout event.
+      operationId: softDeleteUserSession
+      security:
+        - ApiKeyAuth: []
+      summary: Delete user session and invalidate lollipop data
+      parameters:
+        - $ref: "#/components/parameters/FiscalCode"
+      responses:
+        "200":
+          description: User session deleted and lollipop data invalidated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoftDeleteUserSessionOutputResponse"
         "400":
           description: Bad request.
           content:

@@ -19,7 +19,7 @@ import {
   NotificationStorageQueueAdapter,
   TechnicalLockedProfilesDataTableAdapter,
 } from "@pagopa/io-session-manager-core";
-import { err, ok } from "neverthrow";
+import { err, ok, okAsync } from "neverthrow";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mountHealthCheckHandler } from "../adapters/inbound/fastify/health-check.handler.js";
@@ -77,6 +77,7 @@ const logger = { trackEvent: vi.fn() } as unknown as Logger;
 const createTestApp = () => createApp(config, packageInfo, logger);
 const authorizationHeaders = { "x-functions-key": "primary-test-key" };
 const rolloutActivationUrl = `/api/auth/v2/lollipop/${fiscalCode}/activation`;
+const softDeleteUrl = `/api/auth/v2/sessions/${fiscalCode}/soft-delete`;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -105,6 +106,7 @@ describe("createApp", () => {
     ["POST", `/api/auth/v2/auth/${fiscalCode}/lock`],
     ["POST", `/api/auth/v2/auth/${fiscalCode}/release-lock`],
     ["POST", `/api/auth/v2/sessions/${fiscalCode}/logout`],
+    ["POST", softDeleteUrl],
   ] as const)("protects %s %s", async (method, url) => {
     const { server } = await createTestApp();
     try {
@@ -326,6 +328,41 @@ describe("createApp", () => {
       });
 
       expect(response.statusCode).toBe(400);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("soft-deletes the session and invalidates Lollipop data without publishing a logout event", async () => {
+    vi.spyOn(
+      LollipopActivationCosmosAdapter.prototype,
+      "getByFiscalCode",
+    ).mockResolvedValue(
+      err(
+        new NotFoundError("LollipopActivation", "Lollipop activation not found"),
+      ),
+    );
+    const revokeActivation = vi
+      .spyOn(LollipopActivationCosmosAdapter.prototype, "revokeByFiscalCode")
+      .mockResolvedValue(ok(undefined));
+    const invalidateSession = vi
+      .spyOn(SessionCosmosAdapter.prototype, "invalidatePreviousSession")
+      .mockResolvedValue(ok(undefined));
+    const sendEvent = vi
+      .spyOn(AuthEventServiceBusAdapter.prototype, "sendEvent")
+      .mockReturnValue(okAsync(undefined));
+    const { server } = await createTestApp();
+    try {
+      const response = await server.inject({
+        method: "POST",
+        url: softDeleteUrl,
+        headers: authorizationHeaders,
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(revokeActivation).toHaveBeenCalledExactlyOnceWith(fiscalCode);
+      expect(invalidateSession).toHaveBeenCalledExactlyOnceWith(fiscalCode);
+      expect(sendEvent).not.toHaveBeenCalled();
     } finally {
       await server.close();
     }
