@@ -20,6 +20,7 @@ import { authLockRoute } from "../src/adapters/inbound/fastify/lock-user-session
 import { logoutUserSessionRoute } from "../src/adapters/inbound/fastify/logout-user-session.handler.js";
 import { releaseAuthLockRoute } from "../src/adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { rolloutGetUserLollipopActivationRoute } from "../src/adapters/inbound/fastify/rollout-get-user-lollipop-activation.handler.js";
+import { softDeleteUserSessionRoute } from "../src/adapters/inbound/fastify/soft-delete-user-session.handler.js";
 import { technicalLockRoute } from "../src/adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { technicalUnlockRoute } from "../src/adapters/inbound/fastify/technical-unlock-user-session.handler.js";
 
@@ -36,6 +37,7 @@ const ROUTES: ReadonlyArray<AnyRouteContract> = [
   technicalUnlockRoute,
   releaseAuthLockRoute,
   logoutUserSessionRoute,
+  softDeleteUserSessionRoute,
   getSessionStateRoute,
   rolloutGetUserLollipopActivationRoute,
 ];

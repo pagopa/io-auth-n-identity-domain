@@ -32,6 +32,7 @@ import {
 } from "./adapters/inbound/fastify/middlewares/authorization.middleware.js";
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountRolloutGetUserLollipopActivationHandler } from "./adapters/inbound/fastify/rollout-get-user-lollipop-activation.handler.js";
+import { mountSoftDeleteUserSessionHandler } from "./adapters/inbound/fastify/soft-delete-user-session.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
 import { makeGetSessionStateUseCase } from "./application/use-cases/get-session-state.use-case.js";
@@ -44,6 +45,7 @@ import { makeLogoutUserSessionUseCase } from "./application/use-cases/logout-use
 import { makeReleaseUserSessionLockUseCase } from "./application/use-cases/release-user-session-lock.use-case.js";
 import { makeRolloutGetUserLollipopActivationUseCase } from "./application/use-cases/rollout-get-user-lollipop-activation.use-case.js";
 import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-event.js";
+import { makeSoftDeleteUserSessionUseCase } from "./application/use-cases/soft-delete-user-session.use-case.js";
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
@@ -300,6 +302,10 @@ const createUseCases = (
     invalidateSessionTokenCacheUseCase,
     invalidatePreviousUserStateUseCase,
   });
+  const softDeleteUserSessionUseCase = makeSoftDeleteUserSessionUseCase({
+    invalidateSessionTokenCacheUseCase,
+    invalidatePreviousUserStateUseCase,
+  });
 
   const lockUserSessionUseCase = makeLockUserSessionUseCase({
     lockedProfilesPort: adapters.lockedProfilesAdapter,
@@ -349,6 +355,7 @@ const createUseCases = (
 
   return {
     logoutUserSessionUseCase: logoutUserSessionRolloutUseCase,
+    softDeleteUserSessionUseCase,
     lockUserSessionUseCase,
     releaseUserSessionLockUseCase,
     technicalLockUserSessionUseCase,
@@ -397,6 +404,11 @@ const mountRoutes = ({
   mountLogoutUserSessionHandler(
     server,
     useCases.logoutUserSessionUseCase,
+    authorize,
+  );
+  mountSoftDeleteUserSessionHandler(
+    server,
+    useCases.softDeleteUserSessionUseCase,
     authorize,
   );
   mountLockUserSessionHandler(
