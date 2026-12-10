@@ -298,5 +298,18 @@ locals {
       name  = "ALLOWED_API_KEYS"
       value = azurerm_key_vault_secret.sm_int_allowed_api_keys.versionless_id
     },
+    #########################################
+    # IO Session Manager Internal Legacy    #
+    # To be removed in post-rollout cleanup #
+    #########################################
+    {
+      name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL"
+      value = "${var.io_session_manager_internal.base_url}${var.io_session_manager_internal.base_path}"
+    },
+    {
+      name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY"
+      value = azurerm_key_vault_secret.sms_io_sm_int_weu_api_key.versionless_id
+    },
+    #########################################
   ]
 }
