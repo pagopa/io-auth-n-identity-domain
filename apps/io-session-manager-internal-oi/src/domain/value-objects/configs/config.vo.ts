@@ -12,7 +12,7 @@ import {
 } from "./cosmos.vo.js";
 import {
   LockedProfilesDevelopmentConfigSchema,
-  LockedProfilesProductionConfigSchema
+  LockedProfilesProductionConfigSchema,
 } from "./locked-profiles.vo.js";
 import {
   LollipopActivationCosmosProductionConfigSchema,
@@ -28,6 +28,7 @@ import {
   PushNotificationsQueueProductionConfigSchema,
 } from "./push-notification-queue.vo.js";
 import { ServerConfigSchema } from "./server.vo.js";
+import { IoSessionManagerInternalLegacyConfigSchema } from "./session-manager-internal-legacy.vo.js";
 import {
   SessionCosmosProductionConfigSchema,
   SessionCosmosDevelopmentConfigSchema,
@@ -44,6 +45,7 @@ const CommonConfigShape = {
   ...AuthorizationConfigSchema.shape,
   ...PlatformProxyConfigSchema.shape,
   ...ServerConfigSchema.shape,
+  ...IoSessionManagerInternalLegacyConfigSchema.shape,
 };
 
 export const ProductionConfigSchema = z.object({

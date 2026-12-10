@@ -8,6 +8,9 @@ import {
 } from "../domain/value-objects/configs/index.js";
 
 const sharedEnvironment = {
+  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL:
+    "http://localhost:7071/api/v1",
+  IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "legacy-api-key",
   ALLOWED_API_KEYS: "test-key-one, test-key-two",
   HOST: "0.0.0.0",
   PORT: "8080",
@@ -64,6 +67,9 @@ describe("createConfigLoader", () => {
     expect(result.value).toEqual({
       ...baseEnvironment,
       ALLOWED_API_KEYS: new Set(["test-key-one", "test-key-two"]),
+      IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL: new URL(
+        baseEnvironment.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL,
+      ),
       PLATFORM_PROXY_API_URL: new URL(baseEnvironment.PLATFORM_PROXY_API_URL),
       PORT: 8080,
     });
@@ -81,6 +87,9 @@ describe("createConfigLoader", () => {
     expect(result.value).toEqual({
       ...productionEnvironment,
       ALLOWED_API_KEYS: new Set(["test-key-one", "test-key-two"]),
+      IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL: new URL(
+        productionEnvironment.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL,
+      ),
       PLATFORM_PROXY_API_URL: new URL(
         productionEnvironment.PLATFORM_PROXY_API_URL,
       ),
