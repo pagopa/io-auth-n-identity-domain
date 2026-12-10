@@ -4,12 +4,9 @@ import { type Result } from "neverthrow";
 import {
   type AuthorizationEndpointError,
   type ExchangeError,
-  type MissingOidcConfigurationError,
 } from "../../errors/oidc.errors.js";
 import { type OidcClaims } from "../../value-objects/oidc-claims.vo.js";
 import { type OidcEnvironment } from "../../value-objects/oidc.vo.js";
-
-import { type OidcConfigByEnv } from "./oidc-config.port.js";
 
 /**
  * Parameters required to exchange an OIDC authorization code for tokens.
@@ -38,16 +35,6 @@ export interface OidcClientPort {
   readonly exchange: (
     params: OidcExchangeParams,
   ) => Promise<Result<OidcClaims, ExchangeError>>;
-
-  /**
-   * Returns the parsed {@link OidcConfig} of the given environment, without
-   * triggering provider discovery.
-   * Returns a `MissingOidcConfigurationError` when the environment is
-   * not configured.
-   */
-  readonly getOidcConfig: <E extends OidcEnvironment>(
-    env: E,
-  ) => Result<OidcConfigByEnv[E], MissingOidcConfigurationError>;
 
   /**
    * Returns the OIDC `authorization_endpoint` discovered from the provider

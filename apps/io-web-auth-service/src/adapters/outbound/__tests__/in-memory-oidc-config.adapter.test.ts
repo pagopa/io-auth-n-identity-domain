@@ -1,4 +1,9 @@
-import { ValidationError } from "@pagopa/hexagonal-core";
+import {
+  type FiscalCode,
+  ForbiddenError,
+  ValidationError,
+} from "@pagopa/hexagonal-core";
+import { ok } from "neverthrow";
 import { describe, expect, it } from "vitest";
 
 import { OneIdConfigSchema } from "../../../domain/value-objects/configs/one-id.vo.js";
@@ -70,5 +75,46 @@ describe("InMemoryOidcConfigAdapter", () => {
     expect(result._unsafeUnwrapErr()).toEqual(
       new ValidationError('Missing OIDC configuration for environment "UAT"'),
     );
+  });
+
+  describe("isUatFiscalCodeAllowed", () => {
+    const aWhitelistedFiscalCode = "AAAAAA00A00A000A" as FiscalCode;
+    const uatConfig = {
+      ...aProdConfig,
+      ONEID_UAT_CLIENT_ID: "uat-client-id",
+      ONEID_UAT_CLIENT_SECRET: "uat-client-secret",
+      ONEID_UAT_ISSUER: UAT_ISSUER,
+      ONEID_UAT_CF_WHITELIST: aWhitelistedFiscalCode,
+    };
+
+    it("returns true when the fiscal code is whitelisted", () => {
+      const adapter = new InMemoryOidcConfigAdapter(
+        OneIdConfigSchema.parse(uatConfig),
+      );
+
+      expect(adapter.isUatFiscalCodeAllowed(aWhitelistedFiscalCode)).toEqual(
+        ok(true),
+      );
+    });
+
+    it("returns false when the fiscal code is not whitelisted", () => {
+      const adapter = new InMemoryOidcConfigAdapter(
+        OneIdConfigSchema.parse(uatConfig),
+      );
+
+      expect(
+        adapter.isUatFiscalCodeAllowed("BBBBBB00B00B000B" as FiscalCode),
+      ).toEqual(ok(false));
+    });
+
+    it("returns ForbiddenError when UAT is not configured", () => {
+      const adapter = new InMemoryOidcConfigAdapter(
+        OneIdConfigSchema.parse(aProdConfig),
+      );
+
+      const result = adapter.isUatFiscalCodeAllowed(aWhitelistedFiscalCode);
+
+      expect(result._unsafeUnwrapErr()).toBeInstanceOf(ForbiddenError);
+    });
   });
 });

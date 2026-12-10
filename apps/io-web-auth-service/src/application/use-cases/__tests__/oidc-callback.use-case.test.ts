@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 
 import {
-  FiscalCode,
   ForbiddenError,
   GenericError,
   NonEmptyString,
@@ -19,14 +18,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aValidClaims as aClaims } from "../../../__mocks__/session.mocks.js";
 import {
-  MissingOidcConfigurationError,
   OidcCodeExchangeError,
   OidcDiscoveryError,
 } from "../../../domain/errors/oidc.errors.js";
 import type { AuxiliaryDataPort } from "../../../domain/ports/outbound/auxiliary-data.port.js";
 import type {
+  OidcConfigPort,
   ProdOidcConfig,
-  UatOidcConfig,
 } from "../../../domain/ports/outbound/oidc-config.port.js";
 import type { OidcClientPort } from "../../../domain/ports/outbound/oidc.port.js";
 import type { LoginAuxiliaryData } from "../../../domain/value-objects/login.vo.js";
@@ -72,15 +70,13 @@ const auxiliaryDataPort = {
   healthcheck: vi.fn<AuxiliaryDataPort["healthcheck"]>(),
 } satisfies AuxiliaryDataPort;
 
-// The generic port signature can't be mocked directly, the use case only
-// requests the UAT configuration
-const getOidcConfigMock =
-  vi.fn<(env: "UAT") => Result<UatOidcConfig, MissingOidcConfigurationError>>();
+const oidcConfigPort = {
+  getConfig: vi.fn() as OidcConfigPort["getConfig"],
+  isUatFiscalCodeAllowed: vi.fn<OidcConfigPort["isUatFiscalCodeAllowed"]>(),
+} satisfies OidcConfigPort;
 
 const oidcClientPort = {
   exchange: vi.fn<OidcClientPort["exchange"]>(),
-  getOidcConfig:
-    getOidcConfigMock as unknown as OidcClientPort["getOidcConfig"],
   getAuthorizationEndpoint: vi.fn<OidcClientPort["getAuthorizationEndpoint"]>(),
 } satisfies OidcClientPort;
 
@@ -95,6 +91,7 @@ const logger = makeApplicationInsightsLogger({ client: telemetryClient });
 const useCase = makeHandleOidcCallbackUseCase({
   auxiliaryDataPort,
   oidcClientPort,
+  oidcConfigPort,
   activateUserSessionUseCase,
   logger,
 });
@@ -115,12 +112,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
     vi.resetAllMocks();
     auxiliaryDataPort.retrieve.mockResolvedValue(ok(anAuxiliaryData));
     oidcClientPort.exchange.mockResolvedValue(ok(aClaims));
-    getOidcConfigMock.mockReturnValue(
-      ok({
-        ...anOidcConfig,
-        fiscalCodeWhitelist: new Set([aClaims.fiscalNumber]),
-      }),
-    );
+    oidcConfigPort.isUatFiscalCodeAllowed.mockReturnValue(ok(true));
     activateUserSessionUseCase.mockResolvedValue(ok(TOKEN));
   });
 
@@ -284,8 +276,6 @@ describe("makeHandleOidcCallbackUseCase", () => {
   });
 
   describe("UAT fiscal code whitelist", () => {
-    const anotherFiscalCode = "BBBBBB00B00B000B" as FiscalCode;
-
     it("does not apply whitelist if environment is different from UAT", async () => {
       auxiliaryDataPort.retrieve.mockResolvedValue(
         ok({
@@ -296,52 +286,38 @@ describe("makeHandleOidcCallbackUseCase", () => {
 
       const result = await runCallback({ code: CODE, state: STATE });
 
-      expect(getOidcConfigMock).not.toHaveBeenCalled();
+      expect(oidcConfigPort.isUatFiscalCodeAllowed).not.toHaveBeenCalled();
       expect(result.isOk()).toBe(true);
       expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
     });
 
-    it("activates the session when the whitelist contains the fiscal code", async () => {
-      const whitelist = new Set([aClaims.fiscalNumber, anotherFiscalCode]);
-      getOidcConfigMock.mockReturnValueOnce(
-        ok({ ...anOidcConfig, fiscalCodeWhitelist: whitelist }),
-      );
+    it("activates the session when the fiscal code is allowed", async () => {
+      const result = await runCallback({ code: CODE, state: STATE });
+
+      expect(
+        oidcConfigPort.isUatFiscalCodeAllowed,
+      ).toHaveBeenCalledExactlyOnceWith(aClaims.fiscalNumber);
+      expect(result.isOk()).toBe(true);
+      expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+    });
+
+    it("returns ForbiddenError and tracks it when the fiscal code is not allowed", async () => {
+      oidcConfigPort.isUatFiscalCodeAllowed.mockReturnValueOnce(ok(false));
 
       const result = await runCallback({ code: CODE, state: STATE });
 
-      expect(getOidcConfigMock).toHaveBeenCalledExactlyOnceWith(
-        anAuxiliaryData.oidcConfigurationEnv,
-      );
-      expect(result.isOk()).toBe(true);
-      expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+      expect(result._unsafeUnwrapErr()).toBeInstanceOf(ForbiddenError);
+      expect(activateUserSessionUseCase).not.toHaveBeenCalled();
+      expect(
+        trackedEvent("ioweb-auth.oidc.callback.whitelist.error"),
+      ).toMatchObject({
+        failureReason: "cf_not_in_whitelist",
+      });
     });
 
-    it.each`
-      scenario                              | whitelist
-      ${"does not contain the fiscal code"} | ${new Set([anotherFiscalCode])}
-      ${"is empty"}                         | ${new Set<FiscalCode>()}
-    `(
-      "returns ForbiddenError and tracks it when the whitelist $scenario",
-      async ({ whitelist }) => {
-        getOidcConfigMock.mockReturnValueOnce(
-          ok({ ...anOidcConfig, fiscalCodeWhitelist: whitelist }),
-        );
-
-        const result = await runCallback({ code: CODE, state: STATE });
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(ForbiddenError);
-        expect(activateUserSessionUseCase).not.toHaveBeenCalled();
-        expect(
-          trackedEvent("ioweb-auth.oidc.callback.whitelist.error"),
-        ).toMatchObject({
-          failureReason: "cf_not_in_whitelist",
-        });
-      },
-    );
-
-    it("propagates the error when the OIDC configuration is missing", async () => {
-      const error = new MissingOidcConfigurationError("missing");
-      getOidcConfigMock.mockReturnValueOnce(err(error));
+    it("propagates the error when the whitelist check fails", async () => {
+      const error = new ForbiddenError();
+      oidcConfigPort.isUatFiscalCodeAllowed.mockReturnValueOnce(err(error));
 
       const result = await runCallback({ code: CODE, state: STATE });
 

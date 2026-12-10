@@ -1,5 +1,6 @@
 import {
   type FiscalCode,
+  type ForbiddenError,
   type NonEmptyString,
   type ValidationError,
 } from "@pagopa/hexagonal-core";
@@ -41,4 +42,7 @@ export interface OidcConfigPort {
   readonly getConfig: <E extends OidcEnvironment>(
     env: E,
   ) => Result<OidcConfigByEnv[E], ValidationError>;
+  readonly isUatFiscalCodeAllowed: (
+    fiscalCode: FiscalCode,
+  ) => Result<boolean, ForbiddenError>;
 }
