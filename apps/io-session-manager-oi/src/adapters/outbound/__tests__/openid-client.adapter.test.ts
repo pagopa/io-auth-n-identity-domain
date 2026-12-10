@@ -235,6 +235,20 @@ describe("OpenIdClientAdapter#getAuthorizationEndpoint", () => {
     expect(client.discovery).toHaveBeenCalledTimes(1);
   });
 
+  it("uses the configuration from the config port for the requested environment", async () => {
+    const result = await adapter.getAuthorizationEndpoint("UAT");
+
+    expect(result).toEqual(ok(new URL(anAuthorizationEndpoint)));
+    expect(oidcConfigPort.getConfig).toHaveBeenCalledExactlyOnceWith("UAT");
+    expect(client.discovery).toHaveBeenCalledWith(
+      anEnvConfig.baseUrl,
+      anEnvConfig.clientId,
+      { client_secret: anEnvConfig.clientSecret },
+      "client-secret-basic",
+      expect.any(Object),
+    );
+  });
+
   it("shares cached discovery with exchange for the same environment", async () => {
     await adapter.getAuthorizationEndpoint("PROD");
     await adapter.exchange(anExchangeParams);
@@ -309,31 +323,6 @@ describe("OpenIdClientAdapter#getAuthorizationEndpoint", () => {
       err(
         new GenericError(
           "Invalid authorization_endpoint from OIDC discovery: not-a-url",
-        ),
-      ),
-    );
-  });
-});
-
-describe("OpenIdClientAdapter#getOidcConfig", () => {
-  it("returns the configuration from the config port for the requested environment", () => {
-    const result = adapter.getOidcConfig("UAT");
-
-    expect(result).toEqual(ok(anEnvConfig));
-    expect(oidcConfigPort.getConfig).toHaveBeenCalledExactlyOnceWith("UAT");
-  });
-
-  it("maps a missing environment configuration to GenericError", () => {
-    vi.mocked(oidcConfigPort.getConfig).mockReturnValue(
-      err(new ValidationError("missing config")),
-    );
-
-    const result = adapter.getOidcConfig("UAT");
-
-    expect(result).toEqual(
-      err(
-        new GenericError(
-          "Missing OIDC configuration: Validation error: missing config",
         ),
       ),
     );
