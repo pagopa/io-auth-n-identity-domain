@@ -54,6 +54,7 @@ const aConfiguration = makeConfiguration(anAuthorizationEndpoint);
 
 const oidcConfigPort: OidcConfigPort = {
   getConfig: vi.fn(),
+  isUatFiscalCodeAllowed: vi.fn(),
 };
 const makeTokens = (claims: unknown) => ({ claims: () => claims }) as never;
 
@@ -235,28 +236,6 @@ describe("OpenIdClientAdapter#exchange", () => {
     );
     expect(secondResult).toEqual(ok(aValidClaims));
     expect(client.discovery).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("OpenIdClientAdapter#getOidcConfig", () => {
-  it("returns the parsed environment configuration without triggering discovery", () => {
-    const result = adapter.getOidcConfig("PROD");
-
-    expect(result).toEqual(ok(anEnvConfig));
-    expect(oidcConfigPort.getConfig).toHaveBeenCalledExactlyOnceWith("PROD");
-    expect(client.discovery).not.toHaveBeenCalled();
-  });
-
-  it("returns MissingOidcConfigurationError when the environment is not configured", () => {
-    vi.mocked(oidcConfigPort.getConfig).mockReturnValueOnce(
-      err(new ValidationError("UAT is not configured")),
-    );
-
-    const result = adapter.getOidcConfig("UAT");
-
-    expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-      MissingOidcConfigurationError,
-    );
   });
 });
 

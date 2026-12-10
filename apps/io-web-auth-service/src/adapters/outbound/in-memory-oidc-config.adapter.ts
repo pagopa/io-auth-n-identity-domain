@@ -1,4 +1,8 @@
-import { ValidationError } from "@pagopa/hexagonal-core";
+import {
+  FiscalCode,
+  ForbiddenError,
+  ValidationError,
+} from "@pagopa/hexagonal-core";
 import { err, ok, type Result } from "neverthrow";
 
 import {
@@ -56,5 +60,17 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
     }
     // The map guarantees that the config stored under `env` matches `E`
     return ok(config as OidcConfigByEnv[E]);
+  }
+
+  isUatFiscalCodeAllowed(
+    fiscalCode: FiscalCode,
+  ): Result<boolean, ForbiddenError> {
+    const maybeUatConfig = this.configByEnv.UAT;
+
+    if (!maybeUatConfig) {
+      return err(new ForbiddenError());
+    }
+
+    return ok(maybeUatConfig.fiscalCodeWhitelist.has(fiscalCode));
   }
 }

@@ -249,6 +249,7 @@ const mountRoutes = (
       makeHandleOidcCallbackUseCase({
         auxiliaryDataPort: adapters.auxiliaryDataAdapter,
         oidcClientPort: adapters.oidcClientAdapter,
+        oidcConfigPort: adapters.oidcConfigAdapter,
         activateUserSessionUseCase: makeActivateUserSessionUseCase({
           sessionPort: adapters.sessionAdapter,
         }),

@@ -11,6 +11,7 @@ import { type IPString } from "@pagopa/io-auth-n-identity-domain";
 import { err, ok, type Result } from "neverthrow";
 
 import { AuxiliaryDataPort } from "../../domain/ports/outbound/auxiliary-data.port.js";
+import { OidcConfigPort } from "../../domain/ports/outbound/oidc-config.port.js";
 import { OidcClientPort } from "../../domain/ports/outbound/oidc.port.js";
 import { type LoginAuxiliaryData } from "../../domain/value-objects/login.vo.js";
 import {
@@ -32,6 +33,7 @@ export type HandleOidcCallbackDeps = {
   logger: Logger;
   auxiliaryDataPort: AuxiliaryDataPort;
   oidcClientPort: OidcClientPort;
+  oidcConfigPort: OidcConfigPort;
   activateUserSessionUseCase: ActivateUserSessionUseCase;
 };
 
@@ -119,14 +121,13 @@ export const makeHandleOidcCallbackUseCase =
     /* UAT whitelist validation */
     /****************************/
     if (auxiliaryData.oidcConfigurationEnv === "UAT") {
-      const oidcConfigResult = deps.oidcClientPort.getOidcConfig(
-        auxiliaryData.oidcConfigurationEnv,
+      const isUatFiscalCodeAllowed = deps.oidcConfigPort.isUatFiscalCodeAllowed(
+        idTokenClaims.fiscalNumber,
       );
-      if (oidcConfigResult.isErr()) {
-        return err(oidcConfigResult.error);
+      if (isUatFiscalCodeAllowed.isErr()) {
+        return err(isUatFiscalCodeAllowed.error);
       }
-      const oidcConfig = oidcConfigResult.value;
-      if (!oidcConfig.fiscalCodeWhitelist.has(idTokenClaims.fiscalNumber)) {
+      if (!isUatFiscalCodeAllowed.value) {
         logger.trackEvent({
           name: "ioweb-auth.oidc.callback.whitelist.error",
           properties: {
