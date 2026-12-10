@@ -18,6 +18,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aValidClaims as aClaims } from "../../../__mocks__/session.mocks.js";
 import {
+  MissingOidcConfigurationError,
   OidcCodeExchangeError,
   OidcDiscoveryError,
 } from "../../../domain/errors/oidc.errors.js";
@@ -321,7 +322,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
     });
 
     it("propagates the error when the whitelist check fails", async () => {
-      const error = new ForbiddenError();
+      const error = new MissingOidcConfigurationError("missing");
       oidcConfigPort.isFiscalCodeAllowed.mockReturnValueOnce(err(error));
 
       const result = await runCallback({ code: CODE, state: STATE });

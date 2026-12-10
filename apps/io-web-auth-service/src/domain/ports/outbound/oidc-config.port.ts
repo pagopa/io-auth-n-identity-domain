@@ -1,11 +1,11 @@
 import {
   type FiscalCode,
-  type ForbiddenError,
   type NonEmptyString,
   type ValidationError,
 } from "@pagopa/hexagonal-core";
 import { Result } from "neverthrow";
 
+import { type MissingOidcConfigurationError } from "../../errors/oidc.errors.js";
 import { OidcEnvironment } from "../../value-objects/oidc.vo.js";
 
 /**
@@ -44,11 +44,11 @@ export interface OidcConfigPort {
   ) => Result<OidcConfigByEnv[E], ValidationError>;
   /**
    * PROD is unrestricted; other environments only allow the fiscal codes in
-   * their whitelist. Returns `ForbiddenError` when the environment is not
+   * their whitelist. Returns `MissingOidcConfigurationError` when the environment is not
    * configured.
    */
   readonly isFiscalCodeAllowed: (
     env: OidcEnvironment,
     fiscalCode: FiscalCode,
-  ) => Result<boolean, ForbiddenError>;
+  ) => Result<boolean, MissingOidcConfigurationError>;
 }

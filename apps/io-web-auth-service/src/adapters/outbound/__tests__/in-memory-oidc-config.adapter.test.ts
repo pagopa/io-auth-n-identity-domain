@@ -1,11 +1,12 @@
 import {
   type FiscalCode,
-  ForbiddenError,
+  GenericError,
   ValidationError,
 } from "@pagopa/hexagonal-core";
 import { ok } from "neverthrow";
 import { describe, expect, it } from "vitest";
 
+import { MissingOidcConfigurationError } from "../../../domain/errors/oidc.errors.js";
 import { OneIdConfigSchema } from "../../../domain/value-objects/configs/one-id.vo.js";
 import { InMemoryOidcConfigAdapter } from "../in-memory-oidc-config.adapter.js";
 
@@ -117,14 +118,16 @@ describe("InMemoryOidcConfigAdapter", () => {
       ).toEqual(ok(false));
     });
 
-    it("returns ForbiddenError when UAT is not configured", () => {
+    it("returns MissingOidcConfigurationError when UAT is not configured", () => {
       const adapter = new InMemoryOidcConfigAdapter(
         OneIdConfigSchema.parse(aProdConfig),
       );
 
       const result = adapter.isFiscalCodeAllowed("UAT", aWhitelistedFiscalCode);
 
-      expect(result._unsafeUnwrapErr()).toBeInstanceOf(ForbiddenError);
+      expect(result._unsafeUnwrapErr()).toBeInstanceOf(
+        MissingOidcConfigurationError,
+      );
     });
   });
 });
