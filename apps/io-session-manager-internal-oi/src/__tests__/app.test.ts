@@ -503,13 +503,18 @@ describe("createApp", () => {
       path: `/api/auth/v2/sessions/AAAAAA00A00A000A/lock`,
       legacyPath: "/sessions/AAAAAA00A00A000A/lock",
     },
-  ])(
+    {
+      method: "POST",
+      path: `/api/auth/v2/sessions/AAAAAA00A00A000A/logout`,
+      legacyPath: "/sessions/AAAAAA00A00A000A/logout",
+    },
+  ] as const)(
     "forwards a non-whitelisted $method request to the legacy service",
     async ({ method, path, legacyPath }) => {
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-        new Response("legacy response", {
+        new Response(JSON.stringify({ detail: "legacy error" }), {
           status: 418,
-          headers: { "content-type": "text/plain" },
+          headers: { "content-type": "application/problem+json" },
         }),
       );
       vi.stubGlobal("fetch", fetchMock);
@@ -534,6 +539,7 @@ describe("createApp", () => {
           "local-functions-key",
         );
         expect(response.statusCode).toBe(418);
+        expect(response.json()).toEqual({ detail: "legacy error" });
       } finally {
         await server.close();
       }

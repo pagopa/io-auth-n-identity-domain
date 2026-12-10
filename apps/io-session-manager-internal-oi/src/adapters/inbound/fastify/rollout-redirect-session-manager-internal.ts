@@ -66,10 +66,11 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
     let response: Response | undefined;
     let data: unknown;
+    let error: unknown;
 
     switch (`${request.method} ${request.routeOptions.url}`) {
       case GET_SESSION_ENDPOINT:
-        ({ response, data } = await getSession({
+        ({ response, data, error } = await getSession({
           client,
           path: {
             fiscalCode: fiscalCodeResult.data,
@@ -78,7 +79,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
         break;
 
       case GET_USER_SESSION_STATE_ENDPOINT:
-        ({ response, data } = await getUserSessionState({
+        ({ response, data, error } = await getUserSessionState({
           client,
           path: {
             fiscalCode: fiscalCodeResult.data,
@@ -87,7 +88,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
         break;
 
       case LOCK_USER_SESSION_ENDPOINT:
-        ({ response, data } = await lockUserSession({
+        ({ response, data, error } = await lockUserSession({
           client,
           path: {
             fiscalCode: fiscalCodeResult.data,
@@ -96,7 +97,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
         break;
 
       case UNLOCK_USER_SESSION_ENDPOINT:
-        ({ response, data } = await unlockUserSession({
+        ({ response, data, error } = await unlockUserSession({
           client,
           path: {
             fiscalCode: fiscalCodeResult.data,
@@ -105,7 +106,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
         break;
 
       case LOGOUT_USER_SESSION_ENDPOINT:
-        ({ response, data } = await deleteUserSession({
+        ({ response, data, error } = await deleteUserSession({
           client,
           path: {
             fiscalCode: fiscalCodeResult.data,
@@ -117,11 +118,6 @@ export const registerLegacySessionManagerRedirectForRollout = (
         return;
     }
 
-    if (!response) {
-      statusCode = 502;
-    } else {
-      statusCode = response.status;
-    }
-    return reply.code(statusCode).send(data);
+    return reply.code(response?.status ?? 502).send(data ?? error);
   });
 };
