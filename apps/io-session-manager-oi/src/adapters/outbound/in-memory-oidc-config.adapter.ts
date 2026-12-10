@@ -14,7 +14,7 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
 
   constructor(env: OneIdConfig) {
     const redirectUri = env.ONEID_PROD_REDIRECT_URI;
-    const fiscalCodeWhitelist: Set<FiscalCode> = env.ALLOWED_UAT_OI_FISCAL_CODES ?? new Set<FiscalCode>();
+    const fiscalCodeWhitelist: Set<FiscalCode> = env.ONEID_UAT_ALLOWED_FISCAL_CODES ?? new Set<FiscalCode>();
 
     this.configByEnv = {
       PROD: {

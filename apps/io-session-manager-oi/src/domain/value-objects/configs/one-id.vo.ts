@@ -13,7 +13,7 @@ export const OneIdConfigSchema = z.object({
   ONEID_UAT_CLIENT_SECRET: NonEmptyStringSchema.optional(),
   ONEID_UAT_ISSUER: HttpUrlCodec.optional(),
 
-  ALLOWED_UAT_OI_FISCAL_CODES: commaSeparatedSetOf(FiscalCodeSchema)
+  ONEID_UAT_ALLOWED_FISCAL_CODES: commaSeparatedSetOf(FiscalCodeSchema)
     .or(z.literal("").transform(() => undefined))
     .optional(),
 });

@@ -292,7 +292,7 @@ locals {
       value = azurerm_key_vault_secret.sm_test_login_password.versionless_id
     },
     {
-      name  = "ALLOWED_UAT_OI_FISCAL_CODES"
+      name  = "ONEID_UAT_ALLOWED_FISCAL_CODES"
       value = var.allowed_uat_oi_fiscal_codes_secret_id
     },
   ]

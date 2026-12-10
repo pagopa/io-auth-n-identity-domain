@@ -46,7 +46,7 @@ describe("InMemoryOidcConfigAdapter", () => {
       ONEID_UAT_CLIENT_ID: "uat-client-id",
       ONEID_UAT_CLIENT_SECRET: "uat-client-secret",
       ONEID_UAT_ISSUER: UAT_ISSUER,
-      ALLOWED_UAT_OI_FISCAL_CODES: aFiscalCode,
+      ONEID_UAT_ALLOWED_FISCAL_CODES: aFiscalCode,
     });
     const result = new InMemoryOidcConfigAdapter(config).getConfig("UAT");
 

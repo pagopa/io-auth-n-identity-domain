@@ -147,7 +147,7 @@ export class OpenIdClientAdapter implements OidcClientPort {
     fiscalCode: FiscalCode,
   ): Result<boolean, GenericError> {
 
-    if (env !== "UAT"){
+    if (env === "PROD"){
       return ok(true);
     }
 
