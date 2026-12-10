@@ -1,10 +1,7 @@
-import {
-  FiscalCode,
-  ForbiddenError,
-  ValidationError,
-} from "@pagopa/hexagonal-core";
+import { FiscalCode, ValidationError } from "@pagopa/hexagonal-core";
 import { err, ok, type Result } from "neverthrow";
 
+import { MissingOidcConfigurationError } from "../../domain/errors/oidc.errors.js";
 import {
   OidcConfigByEnv,
   OidcConfigPort,
@@ -65,14 +62,18 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
   isFiscalCodeAllowed(
     env: OidcEnvironment,
     fiscalCode: FiscalCode,
-  ): Result<boolean, ForbiddenError> {
+  ): Result<boolean, MissingOidcConfigurationError> {
     if (env === "PROD") {
       return ok(true);
     }
 
     const config = this.configByEnv[env];
     if (!config) {
-      return err(new ForbiddenError());
+      return err(
+        new MissingOidcConfigurationError(
+          `Missing OIDC configuration for environment "${env}"`,
+        ),
+      );
     }
 
     return ok(config.fiscalCodeWhitelist.has(fiscalCode));
