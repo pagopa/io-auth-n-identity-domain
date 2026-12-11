@@ -319,6 +319,10 @@ overrides:
 importers:
 
   .:
+    dependencies:
+      '@pagopa/hexagonal-openapi':
+        specifier: 'catalog:'
+        version: 0.1.2(@pagopa/azure-tracing@0.5.11(typescript@5.8.3))(@standard-schema/spec@1.1.0)(neverthrow@8.2.0)(zod@4.6.7)
     devDependencies:
       '@changesets/cli':
         specifier: ^2.27.1

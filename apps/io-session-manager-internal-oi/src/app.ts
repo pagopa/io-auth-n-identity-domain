@@ -50,7 +50,9 @@ import { makeSoftDeleteUserSessionUseCase } from "./application/use-cases/soft-d
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
-import { createClient as createSessionManagerInternalLegacyClient } from "./generated/io-session-manager-internal/client/index.js";
+import { makeRolloutGetSessionStateUseCase } from "./application/use-cases/rollout-get-session-state.use-case.js";
+import { createClient } from "./generated/io-session-manager-internal/client/client.gen.js";
+import { Client } from "./generated/io-session-manager-internal/client/index.js";
 
 const CLEANUP_TIMEOUT_MS = 2_000;
 
@@ -275,9 +277,9 @@ const createAdapters = (
  * @returns The application use cases.
  */
 const createUseCases = (
-  config: Config,
   logger: Logger,
   adapters: Awaited<ReturnType<typeof createAdapters>>,
+  sessionManagerInternalLegacyClient: Client,
 ) => {
   const invalidateSessionTokenCacheUseCase =
     makeInvalidateSessionTokenCacheUseCase({
@@ -337,6 +339,12 @@ const createUseCases = (
     sessionPort: adapters.sessionCosmosAdapter,
     lockedProfilesPort: adapters.lockedProfilesAdapter,
   });
+
+  const rolloutGetSessionStateUseCase = makeRolloutGetSessionStateUseCase({
+    getSessionStateUseCase,
+    client: sessionManagerInternalLegacyClient,
+  });
+
   const rolloutGetUserLollipopActivationUseCase =
     makeRolloutGetUserLollipopActivationUseCase({
       lollipopActivationPort: adapters.lollipopActivationCosmosAdapter,
@@ -344,14 +352,7 @@ const createUseCases = (
 
   const logoutUserSessionRolloutUseCase = makeLogoutUserSessionRolloutUseCase({
     logoutUserSessionUseCase,
-    sessionManagerInternalLegacyClient:
-      createSessionManagerInternalLegacyClient({
-        baseUrl:
-          config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
-        headers: {
-          "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY,
-        },
-      }),
+    sessionManagerInternalLegacyClient: sessionManagerInternalLegacyClient,
   });
 
   return {
@@ -364,6 +365,7 @@ const createUseCases = (
     getSessionUseCase,
     getSessionStateUseCase,
     rolloutGetUserLollipopActivationUseCase,
+    rolloutGetSessionStateUseCase,
   };
 };
 
@@ -436,7 +438,7 @@ const mountRoutes = ({
   mountGetSessionHandler(server, useCases.getSessionUseCase, authorize);
   mountGetSessionStateHandler(
     server,
-    useCases.getSessionStateUseCase,
+    useCases.rolloutGetSessionStateUseCase,
     authorize,
   );
   mountRolloutGetUserLollipopActivationHandler(
@@ -459,9 +461,25 @@ export const createApp = async (
 
     const clients = createClients(config, lifecycle.registerCleanup);
     const adapters = createAdapters(config, clients);
-    const useCases = createUseCases(config, logger, adapters);
 
-    registerLegacySessionManagerRedirectForRollout(server, config);
+    const sessionManagerInternalLegacyClient = createClient({
+      baseUrl:
+        config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
+      headers: {
+        "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY,
+      },
+    });
+    const useCases = createUseCases(
+      logger,
+      adapters,
+      sessionManagerInternalLegacyClient,
+    );
+
+    registerLegacySessionManagerRedirectForRollout(
+      server,
+      config,
+      sessionManagerInternalLegacyClient,
+    );
     mountHealthChecks(server, packageInfo, adapters);
     mountRoutes({
       authorize: makeAuthorizationMiddleware(config),
