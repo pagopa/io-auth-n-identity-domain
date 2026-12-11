@@ -38,6 +38,16 @@ resource "azurerm_key_vault_secret" "sms_io_sm_int_weu_api_key" {
   tags = var.tags
 }
 
+resource "azurerm_key_vault_secret" "sm_internal_ff_allowed_fiscal_codes" {
+  name         = "sm-internal-ff-allowed-fiscal-codes"
+  key_vault_id = var.key_vault.id
+
+  value_wo         = ""
+  value_wo_version = 1
+
+  tags = var.tags
+}
+
 resource "azurerm_key_vault_secret" "sm_oneid_prod_client_secret" {
   name         = "sm-oneid-prod-client-secret"
   key_vault_id = var.key_vault.id
