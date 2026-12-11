@@ -340,12 +340,16 @@ const createUseCases = (
   });
 
   const rolloutGetSessionStateUseCase = makeRolloutGetSessionStateUseCase({
-    getSessionStateDeps: {
-      sessionPort: adapters.sessionCosmosAdapter,
-      lockedProfilesPort: adapters.lockedProfilesAdapter,
-    },
     getSessionStateUseCase,
-    client: createClient({}),
+    client: createClient({
+    /*
+    ADD AFTER REBASE TO MAIN:
+
+    baseUrl: config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
+    headers: {
+      "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY, // TODO: try to use auth property instead of explicit header if possible
+    */
+    }),
   });
 
   const rolloutGetUserLollipopActivationUseCase =

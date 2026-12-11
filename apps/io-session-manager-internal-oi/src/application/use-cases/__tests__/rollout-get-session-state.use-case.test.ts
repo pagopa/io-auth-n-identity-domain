@@ -1,33 +1,29 @@
 import {
   FiscalCodeSchema,
   GenericError,
-  NotFoundError,
 } from "@pagopa/hexagonal-core";
-import type { SessionPort } from "@pagopa/io-auth-n-identity-session";
-import type { LockedProfilesPort } from "@pagopa/io-session-manager-core";
-import { err, ok } from "neverthrow";
+import { ok } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
 
 import { createClient } from "../../../generated/io-session-manager-internal/client/client.gen.js";
+import type { GetSessionStateUseCase } from "../get-session-state.use-case.js";
 import { makeRolloutGetSessionStateUseCase } from "../rollout-get-session-state.use-case.js";
 
 const fiscalCode = FiscalCodeSchema.parse("ISPXNB32R82Y766D");
 
 const createUseCase = (
   fetch: typeof globalThis.fetch,
-  findActiveSession: SessionPort["findActiveSession"] = vi
-    .fn<SessionPort["findActiveSession"]>()
+  getSessionStateUseCase: GetSessionStateUseCase = vi
+    .fn<GetSessionStateUseCase>()
     .mockResolvedValue(
-      err(new NotFoundError("ActiveSession", "ActiveSession not found")),
+      ok({
+        access_enabled: false,
+        session_info: { active: false },
+      }),
     ),
 ) =>
   makeRolloutGetSessionStateUseCase({
-    getSessionStateDeps: {
-      sessionPort: { findActiveSession },
-      lockedProfilesPort: {
-        isLocked: vi.fn<LockedProfilesPort["isLocked"]>().mockResolvedValue(ok(false)),
-      },
-    },
+    getSessionStateUseCase,
     client: createClient({
       baseUrl: "https://legacy.test",
       fetch,
@@ -98,23 +94,27 @@ describe("makeRolloutGetSessionStateUseCase", () => {
 
   it("does not call legacy when the internal service returns an active session", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
-    const findActiveSession = vi
-      .fn<SessionPort["findActiveSession"]>()
+    const getSessionStateUseCase = vi
+      .fn<GetSessionStateUseCase>()
       .mockResolvedValue(
         ok({
-          fiscalCode,
-          loginType: "LV",
-          sessionId: "01J5M8K2W3R7A6B9C0D1E2F3G4",
-          createdAt: new Date("2025-01-01T00:00:00.000Z"),
-          expirationDate: new Date("2099-01-01T00:00:00.000Z"),
+          access_enabled: true,
+          session_info: {
+            active: true,
+            expiration_date: "2099-01-01T00:00:00.000Z",
+            type: "LV",
+          },
         }),
       );
 
-    const result = await createUseCase(fetch, findActiveSession)({
+    const result = await createUseCase(fetch, getSessionStateUseCase)({
       fiscalCode,
     });
 
     expect(result.isOk()).toBe(true);
+    expect(getSessionStateUseCase).toHaveBeenCalledExactlyOnceWith({
+      fiscalCode,
+    });
     expect(fetch).not.toHaveBeenCalled();
   });
 });

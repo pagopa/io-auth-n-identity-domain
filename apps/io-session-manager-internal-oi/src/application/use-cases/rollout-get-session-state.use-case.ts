@@ -7,11 +7,10 @@ import { err, ok } from "neverthrow";
 import type { Client } from "../../generated/io-session-manager-internal/client/types.gen.js";
 import { getUserSessionState } from "../../generated/io-session-manager-internal/sdk.gen.js";
 
-import { GetSessionStateDeps, GetSessionStateUseCase, makeGetSessionStateUseCase } from "./get-session-state.use-case.js";
+import { GetSessionStateUseCase } from "./get-session-state.use-case.js";
 
 
 type RolloutGetSessionStateDeps = {
-  getSessionStateDeps: GetSessionStateDeps;
   getSessionStateUseCase: GetSessionStateUseCase;
   client: Client;
 };
