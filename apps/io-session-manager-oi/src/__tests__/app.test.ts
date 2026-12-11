@@ -118,6 +118,9 @@ const createConfig = (NODE_ENV: Config["NODE_ENV"] = "development"): Config =>
     IO_FAST_LOGIN_API_URL: "https://fast-login.example.com",
     IO_PROFILE_API_BASE_PATH: "/",
     IO_PROFILE_API_URL: "https://profile.example.com",
+    IO_SM_INT_API_BASE_PATH: "/api",
+    IO_SM_INT_API_URL: new URL("https://session-manager-internal.example.com"),
+    IO_SM_INT_API_KEY: "test-session-manager-internal-api-key",
     PLATFORM_PROXY_API_BASE_PATH: "/",
     PLATFORM_PROXY_API_URL: "https://platform.example.com",
   }) as unknown as Config;
