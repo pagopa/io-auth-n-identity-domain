@@ -19,7 +19,7 @@ export type OidcConfig = {
   clientSecret: NonEmptyString;
   baseUrl: URL;
   redirectUri: URL;
-  allowedFiscalCodes: Set<FiscalCode>
+  allowedFiscalCodes?: Set<FiscalCode> //Only for UAT environment
 };
 
 export interface OidcConfigPort {

@@ -27,7 +27,6 @@ describe("InMemoryOidcConfigAdapter", () => {
       clientSecret: "prod-client-secret",
       baseUrl: new URL(PROD_ISSUER),
       redirectUri: new URL(REDIRECT_URI),
-      allowedFiscalCodes: new Set(),
     });
   });
 

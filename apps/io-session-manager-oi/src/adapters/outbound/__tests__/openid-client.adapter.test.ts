@@ -330,7 +330,7 @@ describe("OpenIdClientAdapter#getAuthorizationEndpoint", () => {
 });
 
 describe("OpenIdClientAdapter#isFiscalCodeAllowed", () => {
-  it("allows all fiscal codes outside UAT without reading the UAT whitelist", () => {
+  it("allows any fiscal code in PROD without reading the OIDC configuration", () => {
     const result = adapter.isFiscalCodeAllowed(
       "PROD",
       "RSSMRA80A01H501U" as typeof aFiscalCode,
@@ -352,6 +352,16 @@ describe("OpenIdClientAdapter#isFiscalCodeAllowed", () => {
       "UAT",
       "RSSMRA80A01H501U" as typeof aFiscalCode,
     );
+
+    expect(result).toEqual(ok(false));
+  });
+
+  it("returns false when the environment whitelist is missing", () => {
+    vi.mocked(oidcConfigPort.getConfig).mockReturnValue(
+      ok({ ...anEnvConfig, allowedFiscalCodes: undefined }),
+    );
+
+    const result = adapter.isFiscalCodeAllowed("UAT", aFiscalCode);
 
     expect(result).toEqual(ok(false));
   });
