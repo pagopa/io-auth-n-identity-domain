@@ -52,6 +52,7 @@ import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/t
 import type { Config } from "./domain/value-objects/configs/index.js";
 import { makeRolloutGetSessionStateUseCase } from "./application/use-cases/rollout-get-session-state.use-case.js";
 import { createClient } from "./generated/io-session-manager-internal/client/client.gen.js";
+import { Client } from "./generated/io-session-manager-internal/client/index.js";
 
 const CLEANUP_TIMEOUT_MS = 2_000;
 
@@ -276,9 +277,9 @@ const createAdapters = (
  * @returns The application use cases.
  */
 const createUseCases = (
-  config: Config,
   logger: Logger,
   adapters: Awaited<ReturnType<typeof createAdapters>>,
+  sessionManagerInternalLegacyClient: Client,
 ) => {
   const invalidateSessionTokenCacheUseCase =
     makeInvalidateSessionTokenCacheUseCase({
@@ -341,15 +342,7 @@ const createUseCases = (
 
   const rolloutGetSessionStateUseCase = makeRolloutGetSessionStateUseCase({
     getSessionStateUseCase,
-    client: createClient({
-    /*
-    ADD AFTER REBASE TO MAIN:
-
-    baseUrl: config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
-    headers: {
-      "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY, // TODO: try to use auth property instead of explicit header if possible
-    */
-    }),
+    client: sessionManagerInternalLegacyClient,
   });
 
   const rolloutGetUserLollipopActivationUseCase =
@@ -359,14 +352,7 @@ const createUseCases = (
 
   const logoutUserSessionRolloutUseCase = makeLogoutUserSessionRolloutUseCase({
     logoutUserSessionUseCase,
-    sessionManagerInternalLegacyClient:
-      createSessionManagerInternalLegacyClient({
-        baseUrl:
-          config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
-        headers: {
-          "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY,
-        },
-      }),
+    sessionManagerInternalLegacyClient: sessionManagerInternalLegacyClient,
   });
 
   return {
@@ -475,9 +461,25 @@ export const createApp = async (
 
     const clients = createClients(config, lifecycle.registerCleanup);
     const adapters = createAdapters(config, clients);
-    const useCases = createUseCases(config, logger, adapters);
 
-    registerLegacySessionManagerRedirectForRollout(server, config);
+    const sessionManagerInternalLegacyClient = createClient({
+      baseUrl:
+        config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
+      headers: {
+        "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY,
+      },
+    });
+    const useCases = createUseCases(
+      logger,
+      adapters,
+      sessionManagerInternalLegacyClient,
+    );
+
+    registerLegacySessionManagerRedirectForRollout(
+      server,
+      config,
+      sessionManagerInternalLegacyClient,
+    );
     mountHealthChecks(server, packageInfo, adapters);
     mountRoutes({
       authorize: makeAuthorizationMiddleware(config),

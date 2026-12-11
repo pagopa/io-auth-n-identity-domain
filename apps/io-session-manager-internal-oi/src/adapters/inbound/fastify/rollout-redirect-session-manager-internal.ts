@@ -11,6 +11,7 @@ import {
   lockUserSession,
   unlockUserSession,
 } from "../../../generated/io-session-manager-internal/sdk.gen.js";
+import { Client } from "../../../generated/io-session-manager-internal/client/index.js";
 
 const GET_SESSION_ENDPOINT = `GET ${BASE_PATH}/sessions/:fiscalCode`;
 const GET_USER_SESSION_STATE_ENDPOINT = `GET ${BASE_PATH}/sessions/:fiscalCode/state`;
@@ -29,13 +30,8 @@ const legacyRoutePaths: Set<string> = new Set<string>([
 export const registerLegacySessionManagerRedirectForRollout = (
   server: FastifyInstance,
   config: RolloutRedirectSessionManagerConfig,
+  client: Client
 ): void => {
-  const client = createClient({
-    baseUrl: config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
-    headers: {
-      "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY, // TODO: try to use auth property instead of explicit header if possible
-    },
-  });
   const whitelist = new Set(
     config.IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES,
   );
