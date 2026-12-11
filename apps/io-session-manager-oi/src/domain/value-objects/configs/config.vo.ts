@@ -40,7 +40,7 @@ import {
   RedisProductionConfigSchema,
 } from "./redis.vo.js";
 import { ServerConfigSchema } from "./server.vo.js";
-import { IoSmIntConfigSchema } from "./session-manager-internal.vo.js";
+import { IoSessionManagerInternalLegacyConfigSchema } from "./session-manager-internal-legacy.vo.js";
 import {
   SessionCosmosDevelopmentConfigSchema,
   SessionCosmosProductionConfigSchema,
@@ -64,7 +64,7 @@ const CommonConfigShape = {
   ...LollipopConfigSchema.shape,
   ...IoProfileConfigSchema.shape,
   ...IoFastLoginConfigSchema.shape,
-  ...IoSmIntConfigSchema.shape,
+  ...IoSessionManagerInternalLegacyConfigSchema.shape,
   ...PlatformProxyConfigSchema.shape,
   ...OneIdConfigSchema.shape,
   ...LoginConfigSchema.shape,
