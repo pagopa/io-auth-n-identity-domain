@@ -26,7 +26,8 @@ export class InMemoryOidcConfigAdapter implements OidcConfigPort {
       },
       ...(env.ONEID_UAT_CLIENT_ID &&
       env.ONEID_UAT_CLIENT_SECRET &&
-      env.ONEID_UAT_ISSUER
+      env.ONEID_UAT_ISSUER &&
+      env.ONEID_UAT_ALLOWED_FISCAL_CODES
         ? {
             UAT: {
               clientId: env.ONEID_UAT_CLIENT_ID,
