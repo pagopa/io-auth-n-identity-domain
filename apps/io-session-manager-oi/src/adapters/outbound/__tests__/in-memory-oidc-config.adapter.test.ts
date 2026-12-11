@@ -27,7 +27,7 @@ describe("InMemoryOidcConfigAdapter", () => {
       clientSecret: "prod-client-secret",
       baseUrl: new URL(PROD_ISSUER),
       redirectUri: new URL(REDIRECT_URI),
-      fiscalCodeWhitelist: new Set(),
+      allowedFiscalCodes: new Set(),
     });
   });
 
@@ -56,7 +56,7 @@ describe("InMemoryOidcConfigAdapter", () => {
       clientSecret: "uat-client-secret",
       baseUrl: new URL(UAT_ISSUER),
       redirectUri: new URL(REDIRECT_URI),
-      fiscalCodeWhitelist: new Set([aFiscalCode]),
+      allowedFiscalCodes: new Set([aFiscalCode]),
     });
   });
 

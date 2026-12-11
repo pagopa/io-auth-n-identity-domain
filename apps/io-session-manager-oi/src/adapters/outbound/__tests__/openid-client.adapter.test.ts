@@ -40,7 +40,7 @@ const anEnvConfig: OidcConfig = {
   clientSecret: "a-client-secret" as NonEmptyString,
   baseUrl: new URL(anIssuer),
   redirectUri: new URL("https://app.example.com/api/auth/v2/callback"),
-  fiscalCodeWhitelist: new Set([aFiscalCode]),
+  allowedFiscalCodes: new Set([aFiscalCode]),
 };
 
 const aValidRawClaims = {

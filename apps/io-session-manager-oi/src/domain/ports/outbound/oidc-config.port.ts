@@ -19,7 +19,7 @@ export type OidcConfig = {
   clientSecret: NonEmptyString;
   baseUrl: URL;
   redirectUri: URL;
-  fiscalCodeWhitelist: Set<FiscalCode>
+  allowedFiscalCodes: Set<FiscalCode>
 };
 
 export interface OidcConfigPort {

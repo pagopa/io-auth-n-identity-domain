@@ -160,7 +160,7 @@ export class OpenIdClientAdapter implements OidcClientPort {
       );
     }
 
-    return ok(envConfigResult.value.fiscalCodeWhitelist.has(fiscalCode));
+    return ok(envConfigResult.value.allowedFiscalCodes.has(fiscalCode));
   }
 
   /**
