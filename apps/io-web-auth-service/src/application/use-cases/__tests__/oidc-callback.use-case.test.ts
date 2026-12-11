@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import {
+  ForbiddenError,
   GenericError,
   NonEmptyString,
   NonEmptyStringSchema,
@@ -12,15 +13,20 @@ import {
   makeApplicationInsightsLogger,
 } from "@pagopa/hexagonal-core/adapters/logger";
 import { type IPString } from "@pagopa/io-auth-n-identity-domain";
-import { err, ok } from "neverthrow";
+import { err, ok, type Result } from "neverthrow";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aValidClaims as aClaims } from "../../../__mocks__/session.mocks.js";
 import {
+  MissingOidcConfigurationError,
   OidcCodeExchangeError,
   OidcDiscoveryError,
 } from "../../../domain/errors/oidc.errors.js";
 import type { AuxiliaryDataPort } from "../../../domain/ports/outbound/auxiliary-data.port.js";
+import type {
+  OidcConfigPort,
+  ProdOidcConfig,
+} from "../../../domain/ports/outbound/oidc-config.port.js";
 import type { OidcClientPort } from "../../../domain/ports/outbound/oidc.port.js";
 import type { LoginAuxiliaryData } from "../../../domain/value-objects/login.vo.js";
 import type { OidcCallbackParams } from "../../../domain/value-objects/oidc.vo.js";
@@ -41,6 +47,13 @@ const anAuxiliaryData: LoginAuxiliaryData = {
   nonce: "a-nonce" as NonEmptyString,
 };
 
+const anOidcConfig: ProdOidcConfig = {
+  clientId: "a-client-id" as NonEmptyString,
+  clientSecret: "a-client-secret" as NonEmptyString,
+  baseUrl: new URL("https://issuer.example.com"),
+  redirectUri: new URL("https://example.com/callback"),
+};
+
 const commonProperties = {
   samplingEnabled: false,
   ipHash: IP_HASH,
@@ -58,6 +71,11 @@ const auxiliaryDataPort = {
   healthcheck: vi.fn<AuxiliaryDataPort["healthcheck"]>(),
 } satisfies AuxiliaryDataPort;
 
+const oidcConfigPort = {
+  getConfig: vi.fn() as OidcConfigPort["getConfig"],
+  isFiscalCodeAllowed: vi.fn<OidcConfigPort["isFiscalCodeAllowed"]>(),
+} satisfies OidcConfigPort;
+
 const oidcClientPort = {
   exchange: vi.fn<OidcClientPort["exchange"]>(),
   getAuthorizationEndpoint: vi.fn<OidcClientPort["getAuthorizationEndpoint"]>(),
@@ -74,6 +92,7 @@ const logger = makeApplicationInsightsLogger({ client: telemetryClient });
 const useCase = makeHandleOidcCallbackUseCase({
   auxiliaryDataPort,
   oidcClientPort,
+  oidcConfigPort,
   activateUserSessionUseCase,
   logger,
 });
@@ -94,6 +113,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
     vi.resetAllMocks();
     auxiliaryDataPort.retrieve.mockResolvedValue(ok(anAuxiliaryData));
     oidcClientPort.exchange.mockResolvedValue(ok(aClaims));
+    oidcConfigPort.isFiscalCodeAllowed.mockReturnValue(ok(true));
     activateUserSessionUseCase.mockResolvedValue(ok(TOKEN));
   });
 
@@ -253,6 +273,62 @@ describe("makeHandleOidcCallbackUseCase", () => {
           failureReason: "insufficient_spid_level",
         },
       );
+    });
+  });
+
+  describe("fiscal code whitelist", () => {
+    it("checks the whitelist against the flow environment (PROD)", async () => {
+      auxiliaryDataPort.retrieve.mockResolvedValue(
+        ok({
+          ...anAuxiliaryData,
+          oidcConfigurationEnv: "PROD",
+        }),
+      );
+
+      const result = await runCallback({ code: CODE, state: STATE });
+
+      expect(
+        oidcConfigPort.isFiscalCodeAllowed,
+      ).toHaveBeenCalledExactlyOnceWith("PROD", aClaims.fiscalNumber);
+      expect(result.isOk()).toBe(true);
+      expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+    });
+
+    it("activates the session when the fiscal code is allowed", async () => {
+      const result = await runCallback({ code: CODE, state: STATE });
+
+      expect(
+        oidcConfigPort.isFiscalCodeAllowed,
+      ).toHaveBeenCalledExactlyOnceWith(
+        anAuxiliaryData.oidcConfigurationEnv,
+        aClaims.fiscalNumber,
+      );
+      expect(result.isOk()).toBe(true);
+      expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+    });
+
+    it("returns ForbiddenError and tracks it when the fiscal code is not allowed", async () => {
+      oidcConfigPort.isFiscalCodeAllowed.mockReturnValueOnce(ok(false));
+
+      const result = await runCallback({ code: CODE, state: STATE });
+
+      expect(result._unsafeUnwrapErr()).toBeInstanceOf(ForbiddenError);
+      expect(activateUserSessionUseCase).not.toHaveBeenCalled();
+      expect(
+        trackedEvent("ioweb-auth.oidc.callback.whitelist.error"),
+      ).toMatchObject({
+        failureReason: "cf_not_in_whitelist",
+      });
+    });
+
+    it("propagates the error when the whitelist check fails", async () => {
+      const error = new MissingOidcConfigurationError("missing");
+      oidcConfigPort.isFiscalCodeAllowed.mockReturnValueOnce(err(error));
+
+      const result = await runCallback({ code: CODE, state: STATE });
+
+      expect(result._unsafeUnwrapErr()).toBe(error);
+      expect(activateUserSessionUseCase).not.toHaveBeenCalled();
     });
   });
 

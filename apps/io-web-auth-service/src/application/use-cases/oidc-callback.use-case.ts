@@ -11,6 +11,7 @@ import { type IPString } from "@pagopa/io-auth-n-identity-domain";
 import { err, ok, type Result } from "neverthrow";
 
 import { AuxiliaryDataPort } from "../../domain/ports/outbound/auxiliary-data.port.js";
+import { OidcConfigPort } from "../../domain/ports/outbound/oidc-config.port.js";
 import { OidcClientPort } from "../../domain/ports/outbound/oidc.port.js";
 import { type LoginAuxiliaryData } from "../../domain/value-objects/login.vo.js";
 import {
@@ -32,6 +33,7 @@ export type HandleOidcCallbackDeps = {
   logger: Logger;
   auxiliaryDataPort: AuxiliaryDataPort;
   oidcClientPort: OidcClientPort;
+  oidcConfigPort: OidcConfigPort;
   activateUserSessionUseCase: ActivateUserSessionUseCase;
 };
 
@@ -114,6 +116,29 @@ export const makeHandleOidcCallbackUseCase =
       acr: idTokenClaims.acr,
       idpEntityId: idTokenClaims.idpEntityId,
     };
+
+    /*************************************/
+    /*   Allowed Fiscal code validation  */
+    /*************************************/
+    const isFiscalCodeAllowed = deps.oidcConfigPort.isFiscalCodeAllowed(
+      auxiliaryData.oidcConfigurationEnv,
+      idTokenClaims.fiscalNumber,
+    );
+    if (isFiscalCodeAllowed.isErr()) {
+      return err(isFiscalCodeAllowed.error);
+    }
+    if (!isFiscalCodeAllowed.value) {
+      logger.trackEvent({
+        name: "ioweb-auth.oidc.callback.whitelist.error",
+        properties: {
+          samplingEnabled: false,
+          ...identityProperties,
+          minAuthLevel: auxiliaryData.minAuthLevel,
+          failureReason: "cf_not_in_whitelist",
+        },
+      });
+      return err(new ForbiddenError());
+    }
 
     /***********************************/
     /* OIDC ID token claims validation */

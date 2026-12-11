@@ -148,5 +148,9 @@ locals {
       name  = "ONEID_UAT_ISSUER"
       value = "https://uat.oneid.pagopa.it"
     },
+    {
+      name  = "ONEID_UAT_ALLOWED_FISCAL_CODES"
+      value = azurerm_key_vault_secret.oneid_uat_allowed_fiscal_codes.versionless_id
+    },
   ]
 }

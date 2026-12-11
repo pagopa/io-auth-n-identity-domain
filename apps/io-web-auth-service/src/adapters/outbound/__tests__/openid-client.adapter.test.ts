@@ -54,6 +54,7 @@ const aConfiguration = makeConfiguration(anAuthorizationEndpoint);
 
 const oidcConfigPort: OidcConfigPort = {
   getConfig: vi.fn(),
+  isFiscalCodeAllowed: vi.fn(),
 };
 const makeTokens = (claims: unknown) => ({ claims: () => claims }) as never;
 
@@ -215,7 +216,7 @@ describe("OpenIdClientAdapter#exchange", () => {
       "OIDC code exchange failed: nonce mismatch",
     );
   });
-    it("caches provider discovery across exchanges for the same environment", async () => {
+  it("caches provider discovery across exchanges for the same environment", async () => {
     await adapter.exchange(anExchangeParams);
     await adapter.exchange(anExchangeParams);
 
