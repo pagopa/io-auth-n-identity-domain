@@ -1,5 +1,11 @@
 # io-session-manager-oi
 
+## 0.41.10
+
+### Patch Changes
+
+- 612c40d: Add whitelist for CF in UAT env for IO
+
 ## 0.41.9
 
 ### Patch Changes
