@@ -60,7 +60,7 @@ describe("InMemoryOidcConfigAdapter", () => {
     });
   });
 
-  it("uses an empty whitelist when no UAT fiscal codes are configured", () => {
+  it("does not configure UAT when no UAT fiscal codes are configured", () => {
     const config = OneIdConfigSchema.parse({
       ...aProdConfig,
       ONEID_UAT_CLIENT_ID: "uat-client-id",
@@ -69,7 +69,10 @@ describe("InMemoryOidcConfigAdapter", () => {
     });
     const result = new InMemoryOidcConfigAdapter(config).getConfig("UAT");
 
-    expect(result._unsafeUnwrap().fiscalCodeWhitelist).toEqual(new Set());
+    expect(result.isErr()).toBe(true);
+    expect(result._unsafeUnwrapErr()).toEqual(
+      new ValidationError('Missing OIDC configuration for environment "UAT"'),
+    );
   });
 
   it.each([
