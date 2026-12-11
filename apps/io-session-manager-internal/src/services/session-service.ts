@@ -33,6 +33,7 @@ import {
 } from "../repositories/auth-lock";
 import { InstallationRepository } from "../repositories/installation";
 import { LollipopRepository } from "../repositories/lollipop";
+import { PlatformInternalRepository } from "../repositories/platform-internal";
 import { RedisRepository, sessionNotFoundError } from "../repositories/redis";
 import { trackEvent } from "../utils/appinsights";
 import {
@@ -45,7 +46,6 @@ import {
   toGenericError,
   toNotFoundError,
 } from "../utils/errors";
-import { PlatformInternalRepository } from "../repositories/platform-internal";
 import { PlatformInternalApiClient } from "../utils/platform-internal-client";
 
 type RedisDeps = {
@@ -468,7 +468,7 @@ export type SoftDeleteUserSessionDeps = RedisDeps & {
   LollipopRepository: LollipopRepository;
   RevokeAssertionRefQueueClient: QueueClient;
 } & PlatformProxyDeps;
-// Invalidates the user session and disables the lollipop activation without revoking the pubkey
+// Invalidates the user session and revokes the Lollipop pubkey without emitting a logout event.
 const softDeleteUserSession: (
   fiscalCode: FiscalCode,
 ) => RTE.ReaderTaskEither<SoftDeleteUserSessionDeps, GenericError, null> =
@@ -486,10 +486,7 @@ const softDeleteUserSession: (
       ),
       TE.chain(({ FastRedisClient, SafeRedisClient }) =>
         pipe(
-          invalidateUserSession(
-            fiscalCode,
-            true,
-          )({
+          invalidateUserSession(fiscalCode)({
             ...deps,
             FastRedisClient,
             SafeRedisClient,

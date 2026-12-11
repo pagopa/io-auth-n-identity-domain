@@ -45,7 +45,6 @@ import {
   anUnlockCode,
   anUnlockedUserSessionState,
   anotherUnlockCode,
-  anAssertionRef,
   mockSessionToken,
 } from "../../__mocks__/user.mock";
 import {
@@ -857,7 +856,7 @@ describe("Session Service#softDeleteUserSession", () => {
     platformInternalApiClient: {} as PlatformInternalApiClient,
   };
 
-  it("should succeed soft-deleting an user session without revoking pubkey", async () => {
+  it("should revoke the pubkey when soft-deleting a user session", async () => {
     const result =
       await SessionService.softDeleteUserSession(aFiscalCode)(deps)();
 
@@ -868,9 +867,10 @@ describe("Session Service#softDeleteUserSession", () => {
         sessionToken: mockSessionToken,
       }),
     );
-    // pubkey MUST NOT be revoked
-    expect(mockGetLollipopAssertionRefForUser).not.toHaveBeenCalled();
-    expect(mockfireAndForgetRevokeAssertionRef).not.toHaveBeenCalled();
+    expect(mockGetLollipopAssertionRefForUser).toHaveBeenCalledTimes(1);
+    expect(mockfireAndForgetRevokeAssertionRef).toHaveBeenCalledExactlyOnceWith(
+      anAssertionRef,
+    );
     // lollipop activation MUST be disabled
     expect(mockDelLollipopDataForUser).toHaveBeenCalledTimes(1);
     // sessions MUST be removed
@@ -887,6 +887,21 @@ describe("Session Service#softDeleteUserSession", () => {
 
     expect(mockReadSessionInfoKeys).toHaveBeenCalledTimes(1);
     expect(mockCacheDelSessionToken).not.toHaveBeenCalled();
+    expect(mockfireAndForgetRevokeAssertionRef).toHaveBeenCalledExactlyOnceWith(
+      anAssertionRef,
+    );
+    expect(mockDelLollipopDataForUser).toHaveBeenCalledTimes(1);
+    expect(mockDelUserAllSessions).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(E.right(null));
+  });
+
+  it("should soft-delete the session without revoking a pubkey when no assertion ref exists", async () => {
+    mockGetLollipopAssertionRefForUser.mockReturnValueOnce(TE.right(O.none));
+
+    const result =
+      await SessionService.softDeleteUserSession(aFiscalCode)(deps)();
+
+    expect(mockGetLollipopAssertionRefForUser).toHaveBeenCalledTimes(1);
     expect(mockfireAndForgetRevokeAssertionRef).not.toHaveBeenCalled();
     expect(mockDelLollipopDataForUser).toHaveBeenCalledTimes(1);
     expect(mockDelUserAllSessions).toHaveBeenCalledTimes(1);
