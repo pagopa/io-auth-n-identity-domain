@@ -106,6 +106,10 @@ variable "key_vault" {
   description = "Key Vault for storing secrets"
 }
 
+variable "allowed_uat_oi_fiscal_codes_secret_id" {
+  type        = string
+  description = "Versionless Key Vault secret ID for the shared allowed UAT OneIdentity fiscal codes"
+}
 
 variable "lollipop" {
   type = object({

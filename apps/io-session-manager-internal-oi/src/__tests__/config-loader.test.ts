@@ -26,7 +26,7 @@ const sharedEnvironment = {
   LOLLIPOP_REVOCATION_QUEUE_NAME: "pubkeys-revoke",
   PUSH_NOTIFICATIONS_QUEUE_NAME: "push-notifications",
   TECHNICAL_LOCKED_PROFILES_TABLE_NAME: "technical-locked-profiles",
-  LOCKED_PROFILES_TABLE_NAME: "authentication-lock",
+  LOCKED_PROFILES_TABLE_NAME: "locked-profiles",
 };
 
 const baseEnvironment = {

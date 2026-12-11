@@ -1,6 +1,7 @@
 import {
   AuthenticationError,
   FiscalCode,
+  ForbiddenError,
   GenericError,
   NonEmptyString,
   NotFoundError,
@@ -106,8 +107,10 @@ const auxiliaryDataPort = {
 const exchangeMock = vi
   .fn()
   .mockResolvedValue(ok({ claims: CLAIMS, accessToken: ACCESS_TOKEN }));
+const isFiscalCodeAllowedMock = vi.fn<OidcClientPort["isFiscalCodeAllowed"]>();
 const oidcPort = {
   exchange: exchangeMock,
+  isFiscalCodeAllowed: isFiscalCodeAllowedMock,
 } as unknown as OidcClientPort;
 
 const getAssertionMock = vi.fn().mockResolvedValue(ok(IDENTITY_ASSERTION));
@@ -127,20 +130,25 @@ const activateUserSessionUseCase = vi
 
 const sendEventMock = vi.fn<AuthEventPort["sendEvent"]>();
 
-const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase({
+const handleOidcCallbackDeps = {
   auxiliaryDataPort,
   oidcPort,
   identityAssertionFetcherPort,
   validateProfileLocksUseCase,
   activateUserSessionUseCase,
   authEventPort: { sendEvent: sendEventMock },
-});
+};
+
+const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase(
+  handleOidcCallbackDeps,
+);
 
 beforeEach(() => {
   retrieveMock.mockReset().mockResolvedValue(ok(AUXILIARY_DATA));
   exchangeMock
     .mockReset()
     .mockResolvedValue(ok({ claims: CLAIMS, accessToken: ACCESS_TOKEN }));
+  isFiscalCodeAllowedMock.mockReset().mockReturnValue(ok(true));
   getAssertionMock.mockReset().mockResolvedValue(ok(IDENTITY_ASSERTION));
   validateProfileLocksUseCase.mockReset().mockResolvedValue(ok(undefined));
   vi.mocked(activateUserSessionUseCase)
@@ -162,6 +170,96 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe("makeHandleOidcCallbackUseCase", () => {
+  describe("UAT fiscal code whitelist", () => {
+    it("rejects a UAT login when the fiscal code is not whitelisted", async () => {
+      retrieveMock.mockResolvedValueOnce(
+        ok({ ...AUXILIARY_DATA, oidcConfigurationEnv: "UAT" }),
+      );
+      isFiscalCodeAllowedMock.mockReturnValueOnce(ok(false));
+
+      const result = await handleOidcCallbackUseCase({
+        callback: SUCCESS_CALLBACK,
+        ipAddress: IP_ADDRESS,
+      });
+
+      expect(result._unsafeUnwrapErr()).toEqual(new ForbiddenError());
+      expect(isFiscalCodeAllowedMock).toHaveBeenCalledExactlyOnceWith(
+        "UAT",
+        CLAIMS.fiscalNumber,
+      );
+      expect(exchangeMock).toHaveBeenCalledExactlyOnceWith({
+        env: "UAT",
+        code: CODE,
+        state: STATE,
+        expectedNonce: AUXILIARY_DATA.nonce,
+      });
+      expect(getAssertionMock).not.toHaveBeenCalled();
+      expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
+      expect(activateUserSessionUseCase).not.toHaveBeenCalled();
+    });
+
+    it("continues a UAT login when the fiscal code is whitelisted", async () => {
+      retrieveMock.mockResolvedValueOnce(
+        ok({ ...AUXILIARY_DATA, oidcConfigurationEnv: "UAT" }),
+      );
+
+      const result = await handleOidcCallbackUseCase({
+        callback: SUCCESS_CALLBACK,
+        ipAddress: IP_ADDRESS,
+      });
+
+      expect(result._unsafeUnwrap()).toEqual({
+        outcome: OUTCOME_SUCCESS,
+        token: CLIENT_SESSION_TOKEN,
+      });
+      expect(getAssertionMock).toHaveBeenCalledOnce();
+      expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+      expect(isFiscalCodeAllowedMock).toHaveBeenCalledExactlyOnceWith(
+        "UAT",
+        CLAIMS.fiscalNumber,
+      );
+    });
+
+    it("continues PROD logins using the environment policy from the OIDC port", async () => {
+      const result = await handleOidcCallbackUseCase({
+        callback: SUCCESS_CALLBACK,
+        ipAddress: IP_ADDRESS,
+      });
+
+      expect(result._unsafeUnwrap()).toEqual({
+        outcome: OUTCOME_SUCCESS,
+        token: CLIENT_SESSION_TOKEN,
+      });
+      expect(getAssertionMock).toHaveBeenCalledOnce();
+      expect(activateUserSessionUseCase).toHaveBeenCalledOnce();
+      expect(isFiscalCodeAllowedMock).toHaveBeenCalledExactlyOnceWith(
+        "PROD",
+        CLAIMS.fiscalNumber,
+      );
+    });
+
+    it("propagates an OIDC configuration error for UAT logins", async () => {
+      retrieveMock.mockResolvedValueOnce(
+        ok({ ...AUXILIARY_DATA, oidcConfigurationEnv: "UAT" }),
+      );
+      const configError = new GenericError("OIDC configuration unavailable");
+      isFiscalCodeAllowedMock.mockReturnValueOnce(err(configError));
+
+      const result = await handleOidcCallbackUseCase({
+        callback: SUCCESS_CALLBACK,
+        ipAddress: IP_ADDRESS,
+      });
+
+      expect(result._unsafeUnwrapErr()).toBe(configError);
+      expect(getAssertionMock).not.toHaveBeenCalled();
+      expect(activateUserSessionUseCase).not.toHaveBeenCalled();
+      expect(isFiscalCodeAllowedMock).toHaveBeenCalledExactlyOnceWith(
+        "UAT",
+        CLAIMS.fiscalNumber,
+      );
+    });
+  });
+
   it("retrieves auxiliary data, exchanges the code and validates profile locks before activating the session", async () => {
     const result = await handleOidcCallbackUseCase({
       callback: SUCCESS_CALLBACK,

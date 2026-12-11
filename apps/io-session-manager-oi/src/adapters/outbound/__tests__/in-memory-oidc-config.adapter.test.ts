@@ -2,6 +2,7 @@ import { ValidationError } from "@pagopa/hexagonal-core";
 import { describe, expect, it } from "vitest";
 
 import { OneIdConfigSchema } from "../../../domain/value-objects/configs/one-id.vo.js";
+import { aFiscalCode } from "../../../__mocks__/session.mocks.js";
 import { InMemoryOidcConfigAdapter } from "../in-memory-oidc-config.adapter.js";
 
 const PROD_ISSUER = "https://oneid.example.com";
@@ -44,6 +45,7 @@ describe("InMemoryOidcConfigAdapter", () => {
       ONEID_UAT_CLIENT_ID: "uat-client-id",
       ONEID_UAT_CLIENT_SECRET: "uat-client-secret",
       ONEID_UAT_ISSUER: UAT_ISSUER,
+      ONEID_UAT_ALLOWED_FISCAL_CODES: aFiscalCode,
     });
     const result = new InMemoryOidcConfigAdapter(config).getConfig("UAT");
 
@@ -53,7 +55,23 @@ describe("InMemoryOidcConfigAdapter", () => {
       clientSecret: "uat-client-secret",
       baseUrl: new URL(UAT_ISSUER),
       redirectUri: new URL(REDIRECT_URI),
+      allowedFiscalCodes: new Set([aFiscalCode]),
     });
+  });
+
+  it("does not configure UAT when no UAT fiscal codes are configured", () => {
+    const config = OneIdConfigSchema.parse({
+      ...aProdConfig,
+      ONEID_UAT_CLIENT_ID: "uat-client-id",
+      ONEID_UAT_CLIENT_SECRET: "uat-client-secret",
+      ONEID_UAT_ISSUER: UAT_ISSUER,
+    });
+    const result = new InMemoryOidcConfigAdapter(config).getConfig("UAT");
+
+    expect(result.isErr()).toBe(true);
+    expect(result._unsafeUnwrapErr()).toEqual(
+      new ValidationError('Missing OIDC configuration for environment "UAT"'),
+    );
   });
 
   it.each([

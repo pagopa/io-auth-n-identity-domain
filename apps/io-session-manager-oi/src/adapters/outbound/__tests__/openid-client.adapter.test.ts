@@ -40,6 +40,7 @@ const anEnvConfig: OidcConfig = {
   clientSecret: "a-client-secret" as NonEmptyString,
   baseUrl: new URL(anIssuer),
   redirectUri: new URL("https://app.example.com/api/auth/v2/callback"),
+  allowedFiscalCodes: new Set([aFiscalCode]),
 };
 
 const aValidRawClaims = {
@@ -234,6 +235,20 @@ describe("OpenIdClientAdapter#getAuthorizationEndpoint", () => {
     expect(client.discovery).toHaveBeenCalledTimes(1);
   });
 
+  it("uses the configuration from the config port for the requested environment", async () => {
+    const result = await adapter.getAuthorizationEndpoint("UAT");
+
+    expect(result).toEqual(ok(new URL(anAuthorizationEndpoint)));
+    expect(oidcConfigPort.getConfig).toHaveBeenCalledExactlyOnceWith("UAT");
+    expect(client.discovery).toHaveBeenCalledWith(
+      anEnvConfig.baseUrl,
+      anEnvConfig.clientId,
+      { client_secret: anEnvConfig.clientSecret },
+      "client-secret-basic",
+      expect.any(Object),
+    );
+  });
+
   it("shares cached discovery with exchange for the same environment", async () => {
     await adapter.getAuthorizationEndpoint("PROD");
     await adapter.exchange(anExchangeParams);
@@ -308,6 +323,60 @@ describe("OpenIdClientAdapter#getAuthorizationEndpoint", () => {
       err(
         new GenericError(
           "Invalid authorization_endpoint from OIDC discovery: not-a-url",
+        ),
+      ),
+    );
+  });
+});
+
+describe("OpenIdClientAdapter#isFiscalCodeAllowed", () => {
+  it("allows any fiscal code in PROD without reading the OIDC configuration", () => {
+    const result = adapter.isFiscalCodeAllowed(
+      "PROD",
+      "RSSMRA80A01H501U" as typeof aFiscalCode,
+    );
+
+    expect(result).toEqual(ok(true));
+    expect(oidcConfigPort.getConfig).not.toHaveBeenCalled();
+  });
+
+  it("returns true when the fiscal code is present in the environment whitelist", () => {
+    const result = adapter.isFiscalCodeAllowed("UAT", aFiscalCode);
+
+    expect(result).toEqual(ok(true));
+    expect(oidcConfigPort.getConfig).toHaveBeenCalledExactlyOnceWith("UAT");
+  });
+
+  it("returns false when the fiscal code is not present in the environment whitelist", () => {
+    const result = adapter.isFiscalCodeAllowed(
+      "UAT",
+      "RSSMRA80A01H501U" as typeof aFiscalCode,
+    );
+
+    expect(result).toEqual(ok(false));
+  });
+
+  it("returns false when the environment whitelist is missing", () => {
+    vi.mocked(oidcConfigPort.getConfig).mockReturnValue(
+      ok({ ...anEnvConfig, allowedFiscalCodes: undefined }),
+    );
+
+    const result = adapter.isFiscalCodeAllowed("UAT", aFiscalCode);
+
+    expect(result).toEqual(ok(false));
+  });
+
+  it("maps a missing environment configuration to GenericError", () => {
+    vi.mocked(oidcConfigPort.getConfig).mockReturnValue(
+      err(new ValidationError("missing config")),
+    );
+
+    const result = adapter.isFiscalCodeAllowed("UAT", aFiscalCode);
+
+    expect(result).toEqual(
+      err(
+        new GenericError(
+          "Missing OIDC configuration: Validation error: missing config",
         ),
       ),
     );

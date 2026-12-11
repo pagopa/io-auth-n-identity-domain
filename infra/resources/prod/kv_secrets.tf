@@ -139,6 +139,17 @@ resource "azurerm_key_vault_secret" "common_kv_session_st_connection_string" {
 
 # Secrets
 
+# Shared by services that need to validate UAT OneIdentity fiscal codes.
+resource "azurerm_key_vault_secret" "allowed_uat_oi_fiscal_codes" {
+  name         = "allowed-uat-oi-fiscal-codes"
+  key_vault_id = module.key_vaults.auth.id
+
+  value_wo         = ""
+  value_wo_version = 1
+
+  tags = local.tags
+}
+
 # TODO: Remove
 resource "azurerm_key_vault_secret" "redis_access_key_itn" {
   name         = "redis-access-key-itn"

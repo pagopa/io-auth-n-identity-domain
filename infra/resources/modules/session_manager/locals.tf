@@ -291,6 +291,10 @@ locals {
       name  = "TEST_LOGIN_PASSWORD"
       value = azurerm_key_vault_secret.sm_test_login_password.versionless_id
     },
+    {
+      name  = "ONEID_UAT_ALLOWED_FISCAL_CODES"
+      value = var.allowed_uat_oi_fiscal_codes_secret_id
+    },
   ]
 
   env_vars_sm_int = [

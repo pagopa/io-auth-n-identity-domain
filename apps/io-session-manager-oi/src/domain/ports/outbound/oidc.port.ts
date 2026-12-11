@@ -1,6 +1,7 @@
 import {
   type AuthenticationError,
   type GenericError,
+  type FiscalCode,
 } from "@pagopa/hexagonal-core";
 import { type Result } from "neverthrow";
 
@@ -8,6 +9,7 @@ import {
   OidcAuthTokens,
   type OidcEnvironment,
 } from "../../value-objects/oidc.vo.js";
+import { OidcConfig } from "./oidc-config.port.js";
 
 /**
  * Parameters required to exchange an OIDC authorization code for tokens.
@@ -39,4 +41,9 @@ export interface OidcClientPort {
   readonly getAuthorizationEndpoint: (
     env: OidcEnvironment,
   ) => Promise<Result<URL, GenericError>>;
+
+  readonly isFiscalCodeAllowed: (
+    env: OidcEnvironment,
+    fiscalCode: FiscalCode,
+  ) => Result<boolean, GenericError>;
 }

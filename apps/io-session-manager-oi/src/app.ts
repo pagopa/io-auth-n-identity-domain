@@ -489,14 +489,17 @@ const createUseCases = (
     technicalLockedProfilesPort: adapters.technicalLockedProfilesAdapter,
   });
 
-  const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase({
-    auxiliaryDataPort: adapters.auxiliaryStorageAdapter,
-    oidcPort: adapters.oidcExchangeAdapter,
-    authEventPort: adapters.authEventServiceBusAdapter,
-    identityAssertionFetcherPort: adapters.oneIdIdentityAssertionFetcherAdapter,
-    validateProfileLocksUseCase,
-    activateUserSessionUseCase,
-  });
+  const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase(
+    {
+      auxiliaryDataPort: adapters.auxiliaryStorageAdapter,
+      oidcPort: adapters.oidcExchangeAdapter,
+      authEventPort: adapters.authEventServiceBusAdapter,
+      identityAssertionFetcherPort:
+        adapters.oneIdIdentityAssertionFetcherAdapter,
+      validateProfileLocksUseCase,
+      activateUserSessionUseCase,
+    },
+  );
 
   const fastLoginUseCase = makeFastLoginUseCase({
     fastLoginPort: adapters.fastLoginAdapter,

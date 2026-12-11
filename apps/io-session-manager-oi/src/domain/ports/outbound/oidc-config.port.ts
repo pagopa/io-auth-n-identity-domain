@@ -5,6 +5,7 @@ import {
 import { Result } from "neverthrow";
 
 import { OidcEnvironment } from "../../value-objects/oidc.vo.js";
+import { FiscalCode } from "../../../generated/io-session-manager-internal/index.js";
 
 /**
  * Resolved OpenID Connect configuration for a single environment (PROD/UAT).
@@ -18,6 +19,7 @@ export type OidcConfig = {
   clientSecret: NonEmptyString;
   baseUrl: URL;
   redirectUri: URL;
+  allowedFiscalCodes?: Set<FiscalCode> //Only for UAT environment
 };
 
 export interface OidcConfigPort {

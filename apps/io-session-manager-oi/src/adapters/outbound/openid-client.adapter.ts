@@ -1,4 +1,4 @@
-import { AuthenticationError, GenericError } from "@pagopa/hexagonal-core";
+import { AuthenticationError, FiscalCode, GenericError } from "@pagopa/hexagonal-core";
 import { err, ok, type Result } from "neverthrow";
 import * as client from "openid-client";
 
@@ -140,6 +140,27 @@ export class OpenIdClientAdapter implements OidcClientPort {
       // and other errors (network, provider outage, etc.) to return a more specific error type.
       return err(new AuthenticationError());
     }
+  }
+
+  isFiscalCodeAllowed(
+    env: OidcEnvironment,
+    fiscalCode: FiscalCode,
+  ): Result<boolean, GenericError> {
+
+    if (env === "PROD"){
+      return ok(true);
+    }
+
+    const envConfigResult = this.oidcConfigPort.getConfig(env);
+    if (envConfigResult.isErr()) {
+      return err(
+        new GenericError(
+          `Missing OIDC configuration: ${envConfigResult.error.message}`,
+        ),
+      );
+    }
+
+    return ok(envConfigResult.value.allowedFiscalCodes?.has(fiscalCode) ?? false);
   }
 
   /**
