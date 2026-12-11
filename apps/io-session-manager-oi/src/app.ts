@@ -478,12 +478,10 @@ const createUseCases = (
       activateUserSessionUseCase,
       sessionManagerInternalLegacyClient:
         createSessionManagerInternalLegacyClient({
-          baseUrl: new URL(
-            config.IO_SM_INT_API_BASE_PATH,
-            config.IO_SM_INT_API_URL,
-          ).href,
+          baseUrl: config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.href,
           headers: {
-            "X-Functions-Key": config.IO_SM_INT_API_KEY,
+            "X-Functions-Key":
+              config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY,
           },
         }),
     });
