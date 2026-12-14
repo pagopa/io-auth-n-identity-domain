@@ -12,7 +12,7 @@ import { GetSessionStateUseCase } from "./get-session-state.use-case.js";
 
 type RolloutGetSessionStateDeps = {
   getSessionStateUseCase: GetSessionStateUseCase;
-  client: Client;
+  sessionManagerInternalLegacyClient: Client;
 };
 
 export const makeRolloutGetSessionStateUseCase =
@@ -22,7 +22,7 @@ export const makeRolloutGetSessionStateUseCase =
 
       if (sessionState.isOk() && !sessionState.value.session_info.active) {
         const { data, error, response } = await getUserSessionState({
-          client: rolloutDeps.client,
+          client: rolloutDeps.sessionManagerInternalLegacyClient,
           path: { fiscalCode },
         });
 

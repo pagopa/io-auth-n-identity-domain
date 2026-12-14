@@ -24,7 +24,7 @@ const createUseCase = (
 ) =>
   makeRolloutGetSessionStateUseCase({
     getSessionStateUseCase,
-    client: createClient({
+    sessionManagerInternalLegacyClient: createClient({
       baseUrl: "https://legacy.test",
       fetch,
     }),

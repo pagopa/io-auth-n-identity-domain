@@ -30,7 +30,7 @@ const legacyRoutePaths: Set<string> = new Set<string>([
 export const registerLegacySessionManagerRedirectForRollout = (
   server: FastifyInstance,
   config: RolloutRedirectSessionManagerConfig,
-  client: Client
+  sessionManagerInternalLegacyClient: Client
 ): void => {
   const whitelist = new Set(
     config.IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES,
@@ -67,7 +67,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
     switch (`${request.method} ${request.routeOptions.url}`) {
       case GET_SESSION_ENDPOINT:
         ({ response, data, error } = await getSession({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
@@ -76,7 +76,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
       case GET_USER_SESSION_STATE_ENDPOINT:
         ({ response, data, error } = await getUserSessionState({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
@@ -85,7 +85,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
       case LOCK_USER_SESSION_ENDPOINT:
         ({ response, data, error } = await lockUserSession({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
@@ -94,7 +94,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
       case UNLOCK_USER_SESSION_ENDPOINT:
         ({ response, data, error } = await unlockUserSession({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
@@ -103,7 +103,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
       case LOGOUT_USER_SESSION_ENDPOINT:
         ({ response, data, error } = await deleteUserSession({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },

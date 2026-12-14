@@ -33,7 +33,7 @@ import {
 import { mountReleaseUserSessionLockHandler } from "./adapters/inbound/fastify/release-user-session-lock.handler.js";
 import { mountRolloutGetUserLollipopActivationHandler } from "./adapters/inbound/fastify/rollout-get-user-lollipop-activation.handler.js";
 import { mountSoftDeleteUserSessionHandler } from "./adapters/inbound/fastify/soft-delete-user-session.handler.js";
-import { registerLegacySessionManagerRedirectForRollout } from "./adapters/inbound/fastify/rollout-redirect-session-manager-internal.js";
+import { registerLegacySessionManagerRedirectForRollout } from "./adapters/inbound/fastify/rollout-redirect-session-manager-internal.handler.js";
 import { mountTechnicalLockUserSessionHandler } from "./adapters/inbound/fastify/technical-lock-user-session.handler.js";
 import { mountTechnicalUnlockUserSessionHandler } from "./adapters/inbound/fastify/technical-unlock-user-session.handler.js";
 import { makeGetSessionStateUseCase } from "./application/use-cases/get-session-state.use-case.js";
@@ -342,7 +342,7 @@ const createUseCases = (
 
   const rolloutGetSessionStateUseCase = makeRolloutGetSessionStateUseCase({
     getSessionStateUseCase,
-    client: sessionManagerInternalLegacyClient,
+    sessionManagerInternalLegacyClient,
   });
 
   const rolloutGetUserLollipopActivationUseCase =
@@ -352,7 +352,7 @@ const createUseCases = (
 
   const logoutUserSessionRolloutUseCase = makeLogoutUserSessionRolloutUseCase({
     logoutUserSessionUseCase,
-    sessionManagerInternalLegacyClient: sessionManagerInternalLegacyClient,
+    sessionManagerInternalLegacyClient,
   });
 
   return {
