@@ -1,16 +1,17 @@
 import { FiscalCodeSchema } from "@pagopa/hexagonal-core";
 import type { FastifyInstance } from "fastify";
 
-import type { RolloutRedirectSessionManagerConfig } from "../../../domain/value-objects/configs/index.js";
-import { BASE_PATH } from "../base-path.js";
-import { createClient } from "../../../generated/io-session-manager-internal/client/client.gen.js";
+import type { RolloutRedirectSessionManagerConfig } from "../../../../domain/value-objects/configs/index.js";
+import { BASE_PATH } from "../../base-path.js";
+import { createClient } from "../../../../generated/io-session-manager-internal/client/client.gen.js";
 import {
   deleteUserSession,
   getSession,
   getUserSessionState,
   lockUserSession,
   unlockUserSession,
-} from "../../../generated/io-session-manager-internal/sdk.gen.js";
+} from "../../../../generated/io-session-manager-internal/sdk.gen.js";
+import { Client } from "../../../../generated/io-session-manager-internal/client/index.js";
 
 const GET_SESSION_ENDPOINT = `GET ${BASE_PATH}/sessions/:fiscalCode`;
 const GET_USER_SESSION_STATE_ENDPOINT = `GET ${BASE_PATH}/sessions/:fiscalCode/state`;
@@ -29,13 +30,8 @@ const legacyRoutePaths: Set<string> = new Set<string>([
 export const registerLegacySessionManagerRedirectForRollout = (
   server: FastifyInstance,
   config: RolloutRedirectSessionManagerConfig,
+  sessionManagerInternalLegacyClient: Client
 ): void => {
-  const client = createClient({
-    baseUrl: config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.toString(),
-    headers: {
-      "X-Functions-Key": config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY, // TODO: try to use auth property instead of explicit header if possible
-    },
-  });
   const whitelist = new Set(
     config.IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES,
   );
@@ -71,7 +67,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
     switch (`${request.method} ${request.routeOptions.url}`) {
       case GET_SESSION_ENDPOINT:
         ({ response, data, error } = await getSession({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
@@ -80,7 +76,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
       case GET_USER_SESSION_STATE_ENDPOINT:
         ({ response, data, error } = await getUserSessionState({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
@@ -89,7 +85,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
       case LOCK_USER_SESSION_ENDPOINT:
         ({ response, data, error } = await lockUserSession({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
@@ -98,7 +94,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
       case UNLOCK_USER_SESSION_ENDPOINT:
         ({ response, data, error } = await unlockUserSession({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
@@ -107,7 +103,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
       case LOGOUT_USER_SESSION_ENDPOINT:
         ({ response, data, error } = await deleteUserSession({
-          client,
+          client: sessionManagerInternalLegacyClient,
           path: {
             fiscalCode: fiscalCodeResult.data,
           },
