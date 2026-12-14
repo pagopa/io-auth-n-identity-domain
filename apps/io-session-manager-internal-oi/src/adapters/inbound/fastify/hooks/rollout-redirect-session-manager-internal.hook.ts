@@ -1,17 +1,17 @@
 import { FiscalCodeSchema } from "@pagopa/hexagonal-core";
 import type { FastifyInstance } from "fastify";
 
-import type { RolloutRedirectSessionManagerConfig } from "../../../domain/value-objects/configs/index.js";
-import { BASE_PATH } from "../base-path.js";
-import { createClient } from "../../../generated/io-session-manager-internal/client/client.gen.js";
+import type { RolloutRedirectSessionManagerConfig } from "../../../../domain/value-objects/configs/index.js";
+import { BASE_PATH } from "../../base-path.js";
+import { createClient } from "../../../../generated/io-session-manager-internal/client/client.gen.js";
 import {
   deleteUserSession,
   getSession,
   getUserSessionState,
   lockUserSession,
   unlockUserSession,
-} from "../../../generated/io-session-manager-internal/sdk.gen.js";
-import { Client } from "../../../generated/io-session-manager-internal/client/index.js";
+} from "../../../../generated/io-session-manager-internal/sdk.gen.js";
+import { Client } from "../../../../generated/io-session-manager-internal/client/index.js";
 
 const GET_SESSION_ENDPOINT = `GET ${BASE_PATH}/sessions/:fiscalCode`;
 const GET_USER_SESSION_STATE_ENDPOINT = `GET ${BASE_PATH}/sessions/:fiscalCode/state`;
