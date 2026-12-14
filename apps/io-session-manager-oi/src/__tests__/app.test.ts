@@ -4,6 +4,7 @@ import fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Config } from "../domain/value-objects/configs/index.js";
+import { IoSessionManagerInternalLegacyConfigSchema } from "../domain/value-objects/configs/session-manager-internal-legacy.vo.js";
 
 const mocks = vi.hoisted(() => ({
   redis: vi.fn(),
@@ -118,6 +119,12 @@ const createConfig = (NODE_ENV: Config["NODE_ENV"] = "development"): Config =>
     IO_FAST_LOGIN_API_URL: "https://fast-login.example.com",
     IO_PROFILE_API_BASE_PATH: "/",
     IO_PROFILE_API_URL: "https://profile.example.com",
+    ...IoSessionManagerInternalLegacyConfigSchema.parse({
+      IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL:
+        "https://session-manager-internal.example.com/api/v1",
+      IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY:
+        "test-session-manager-internal-api-key",
+    }),
     PLATFORM_PROXY_API_BASE_PATH: "/",
     PLATFORM_PROXY_API_URL: "https://platform.example.com",
   }) as unknown as Config;

@@ -124,6 +124,19 @@ locals {
       name  = "PUSH_NOTIFICATIONS_QUEUE_NAME"
       value = data.azurerm_storage_queue.push_notifications.name
     },
+    #########################################
+    # IO Session Manager Internal Legacy    #
+    # To be removed in post-rollout cleanup #
+    #########################################
+    {
+      name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL"
+      value = "${var.io_session_manager_internal.base_url}${var.io_session_manager_internal.base_path}"
+    },
+    {
+      name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY"
+      value = azurerm_key_vault_secret.sms_io_sm_int_weu_api_key.versionless_id
+    },
+    #########################################
   ]
 
   env_vars_sm = [
@@ -169,23 +182,6 @@ locals {
     {
       name  = "FF_FAST_LOGIN"
       value = "true"
-    },
-    # Session Manager Internal service
-    {
-      name  = "IO_SM_INT_API_URL"
-      value = var.io_session_manager_internal.base_url
-    },
-    {
-      name  = "IO_SM_INT_API_BASE_PATH"
-      value = var.io_session_manager_internal.base_path
-    },
-    # {
-    #   name  = "IO_SM_INT_API_KEY"
-    #   value = azurerm_key_vault_secret.sm_io_sm_int_api_key.versionless_id
-    # },
-    {
-      name  = "IO_SM_INT_API_KEY"
-      value = "TODO"
     },
     # Redis
     # Authentication is Microsoft Entra ID only (no access key): the CA's
@@ -306,14 +302,6 @@ locals {
     # IO Session Manager Internal Legacy    #
     # To be removed in post-rollout cleanup #
     #########################################
-    {
-      name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL"
-      value = "${var.io_session_manager_internal.base_url}${var.io_session_manager_internal.base_path}"
-    },
-    {
-      name  = "IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY"
-      value = azurerm_key_vault_secret.sms_io_sm_int_weu_api_key.versionless_id
-    },
     {
       name  = "IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES"
       value = azurerm_key_vault_secret.sm_internal_ff_allowed_fiscal_codes.versionless_id

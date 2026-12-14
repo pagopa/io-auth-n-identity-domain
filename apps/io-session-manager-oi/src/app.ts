@@ -14,14 +14,14 @@ import {
 import { type PackageInfo } from "@pagopa/io-package-info";
 import {
   AuthEventServiceBusAdapter,
-  TechnicalLockedProfilesDataTableAdapter,
   createPlatformInternalAdapter,
+  LockedProfilesDataTableAdapter,
   LollipopRevocationQueueAdapter,
   makeInvalidatePreviousUserStateUseCase,
   makeInvalidateProvidedUserStateUseCase,
   NotificationStorageQueueAdapter,
+  TechnicalLockedProfilesDataTableAdapter,
 } from "@pagopa/io-session-manager-core";
-import { LockedProfilesDataTableAdapter } from "@pagopa/io-session-manager-core";
 import {
   createRedisClusterClient,
   createRedisManagedIdentityClusterClient,
@@ -57,6 +57,7 @@ import { createIoTestProfileAdapter } from "./adapters/outbound/io-test-profile.
 import { OneIdIdentityAssertionFetcherAdapter } from "./adapters/outbound/one-id-identity-assertion-fetcher-adapter.js";
 import { OpenIdClientAdapter } from "./adapters/outbound/openid-client.adapter.js";
 import { TechnicalLockedProfilesRedisAdapter } from "./adapters/outbound/technical-locked-profiles-redis.adapter.js";
+import { makeActivateUserSessionRolloutUseCase } from "./application/use-cases/activate-user-session-rollout.use-case.js";
 import { makeActivateUserSessionUseCase } from "./application/use-cases/activate-user-session.use-case.js";
 import { makeFastLoginUseCase } from "./application/use-cases/fast-login.use-case.js";
 import { makeGenerateFastLoginLollipopParamsUseCase } from "./application/use-cases/generate-fast-login-lollipop-params.use-case.js";
@@ -77,6 +78,7 @@ import { makeTestLoginUseCase } from "./application/use-cases/test-login.use-cas
 import { makeValidateProfileLocksUseCase } from "./application/use-cases/validate-profile-locks.use-case.js";
 import { type Config } from "./domain/value-objects/configs/index.js";
 import { LoginAuxiliaryDataSchema } from "./domain/value-objects/login.vo.js";
+import { createClient as createSessionManagerInternalLegacyClient } from "./generated/io-session-manager-internal/client/index.js";
 import {
   AuthenticationMiddlewareFactory,
   TokenIntrospectionStrategyFactory,
@@ -471,6 +473,19 @@ const createUseCases = (
     friendlyNamePort: adapters.idpFriendlyNameAdapter,
   });
 
+  const activateUserSessionRolloutUseCase =
+    makeActivateUserSessionRolloutUseCase({
+      activateUserSessionUseCase,
+      sessionManagerInternalLegacyClient:
+        createSessionManagerInternalLegacyClient({
+          baseUrl: config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL.href,
+          headers: {
+            "X-Functions-Key":
+              config.IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY,
+          },
+        }),
+    });
+
   // This use case is specifically for activating test user sessions.
   // It uses the test profile adapter instead of the regular profile adapter.
   const activateTestUserSessionUseCase = makeActivateUserSessionUseCase({
@@ -489,17 +504,14 @@ const createUseCases = (
     technicalLockedProfilesPort: adapters.technicalLockedProfilesAdapter,
   });
 
-  const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase(
-    {
-      auxiliaryDataPort: adapters.auxiliaryStorageAdapter,
-      oidcPort: adapters.oidcExchangeAdapter,
-      authEventPort: adapters.authEventServiceBusAdapter,
-      identityAssertionFetcherPort:
-        adapters.oneIdIdentityAssertionFetcherAdapter,
-      validateProfileLocksUseCase,
-      activateUserSessionUseCase,
-    },
-  );
+  const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase({
+    auxiliaryDataPort: adapters.auxiliaryStorageAdapter,
+    oidcPort: adapters.oidcExchangeAdapter,
+    authEventPort: adapters.authEventServiceBusAdapter,
+    identityAssertionFetcherPort: adapters.oneIdIdentityAssertionFetcherAdapter,
+    validateProfileLocksUseCase,
+    activateUserSessionUseCase: activateUserSessionRolloutUseCase,
+  });
 
   const fastLoginUseCase = makeFastLoginUseCase({
     fastLoginPort: adapters.fastLoginAdapter,
