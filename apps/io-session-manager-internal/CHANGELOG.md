@@ -1,5 +1,11 @@
 # io-session-manager-internal
 
+## 0.18.2
+
+### Patch Changes
+
+- b1c03af: Request Lollipop public key revocation when soft-deleting a user session if an assertion reference exists, without emitting a logout event.
+
 ## 0.18.1
 
 ### Patch Changes

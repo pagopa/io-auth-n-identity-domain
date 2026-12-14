@@ -1,5 +1,15 @@
 # io-session-manager-oi
 
+## 0.42.0
+
+### Minor Changes
+
+- 80da2ad: During rollout, soft-delete the user's session on the legacy IO Session Manager Internal service before activating a new session in the OIDC callback.
+
+### Patch Changes
+
+- 612c40d: Add whitelist for CF in UAT env for IO
+
 ## 0.41.9
 
 ### Patch Changes
