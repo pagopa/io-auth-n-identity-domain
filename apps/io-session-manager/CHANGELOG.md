@@ -1,5 +1,11 @@
 # io-session-manager
 
+## 1.33.0
+
+### Minor Changes
+
+- 573a00f: Duplicate `walletToken` as `pagopaToken` in `GET /session` response (`PublicSession`)
+
 ## 1.32.0
 
 ### Minor Changes
