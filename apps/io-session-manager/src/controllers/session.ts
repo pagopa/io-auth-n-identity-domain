@@ -55,7 +55,7 @@ export const SESSION_ID_LENGTH_BYTES = 32;
 // includes all PublicSession fields. This is here because the codegen doesnt
 // support default parameters for query parameters
 type DefaultFilterSessionKeysType =
-  `(${Concat<Union2Tuple<keyof PublicSession>>})`;
+  `(${Concat<Union2Tuple<Exclude<keyof PublicSession, "pagopaToken">>>})`;
 const DEFAULT_FILTER_QUERY_PARAM: DefaultFilterSessionKeysType =
   "(spidLevel,expirationDate,lollipopAssertionRef,walletToken,myPortalToken,bpdToken,zendeskToken,fimsToken)";
 
@@ -198,7 +198,7 @@ export const getSessionState: RTE.ReaderTaskEither<
         ),
         TE.chainW((fieldsToTakeSet) => {
           const fullFieldsTE: Record<
-            keyof PublicSession,
+            Exclude<keyof PublicSession, "pagopaToken">,
             TE.TaskEither<IResponseErrorInternal, string | undefined>
           > = {
             bpdToken: TE.of(deps.user.bpd_token),
@@ -228,6 +228,10 @@ export const getSessionState: RTE.ReaderTaskEither<
               flow(
                 PublicSession.decode,
                 TE.fromEither,
+                TE.map((result) => ({
+                  ...result,
+                  pagopaToken: result.walletToken,
+                })),
                 TE.mapLeft((errors) =>
                   ResponseErrorInternal(
                     `Could not decode PublicSession: ${readableReportSimplified(errors)}`,
