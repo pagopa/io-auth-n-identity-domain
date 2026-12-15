@@ -444,6 +444,7 @@ const createAdapters = async (
  * @returns The application use cases.
  */
 const createUseCases = (
+  logger: Logger,
   config: Config,
   adapters: Awaited<ReturnType<typeof createAdapters>>,
 ) => {
@@ -511,6 +512,7 @@ const createUseCases = (
     identityAssertionFetcherPort: adapters.oneIdIdentityAssertionFetcherAdapter,
     validateProfileLocksUseCase,
     activateUserSessionUseCase: activateUserSessionRolloutUseCase,
+    logger,
   });
 
   const fastLoginUseCase = makeFastLoginUseCase({
@@ -811,7 +813,7 @@ export const createApp = async (
       logger,
     );
     const adapters = await createAdapters(config, clients);
-    const useCases = createUseCases(config, adapters);
+    const useCases = createUseCases(logger, config, adapters);
     const middlewares = createAuthenticationMiddlewares(
       adapters.sessionCosmosAdapter,
     );
