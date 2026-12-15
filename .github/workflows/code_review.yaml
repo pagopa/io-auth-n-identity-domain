@@ -183,10 +183,6 @@ jobs:
           filters: ./.github/ci_filters.yaml
 
       - name: Free up some space before proceeding
-        if: >-
-          steps.test_filter.outputs.io-lollipop == 'true' ||
-          steps.test_filter.outputs.bruno-io-lollipop == 'true' ||
-          steps.test_filter.outputs.io-session-manager == 'true'
         run: |
           echo "::warning ::Disk usage before clean up:"
           echo "::warning ::$(df -h)"
