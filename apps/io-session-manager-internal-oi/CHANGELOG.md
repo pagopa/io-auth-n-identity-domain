@@ -1,5 +1,17 @@
 # io-session-manager-internal-oi
 
+## 0.7.2
+
+### Patch Changes
+
+- 135f490: Fallback on sm-int-legacy for getUserSessionState if no active session is found on sm-int-oi
+
+## 0.7.1
+
+### Patch Changes
+
+- a689ede: Routing traffic to sm-int-we for not beta tester
+
 ## 0.7.0
 
 ### Minor Changes

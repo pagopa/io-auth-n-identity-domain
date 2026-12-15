@@ -1,0 +1,20 @@
+meta {
+  name: Get Session
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{IO_SESSION_MANAGER_BASE_URL}}/api/auth/v1/session
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~fields: (spidLevel,expirationDate,lollipopAssertionRef,walletToken,bpdToken,fimsToken,zendeskToken)
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
