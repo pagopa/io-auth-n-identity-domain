@@ -93,6 +93,7 @@ import { bearerWalletTokenStrategy } from "./auth/bearer-wallet-token-strategy";
 import { AcsDependencies } from "./controllers/authentication";
 import { localStrategy } from "./auth/local-strategy";
 import { isUserElegibleForValidationCookie } from "./config/validation-cookie";
+import { loadOidcSessionRollbackConfig } from "./config/oidc-session-rollback";
 import { CallbackDeps } from "./services/oidc";
 import { getSpidIdpFriendlyName } from "./utils/spid";
 
@@ -106,6 +107,8 @@ export const newApp: (
 ) => Promise<AppWithRefresherTimer & RedisRepo.RedisRepositoryDeps> = async ({
   appInsightsClient,
 }) => {
+  const oidcSessionRollback = loadOidcSessionRollbackConfig(process.env);
+
   // Create the Session Storage service
   const REDIS_CLIENT_SELECTOR = await RedisRepo.RedisClientSelector(
     !isDevEnv,
@@ -208,6 +211,7 @@ export const newApp: (
     {
       ...acsDependencies,
       oneIdAPIClient: APIClients.oneIdAPIClient,
+      oidcSessionRollback,
     },
     appInsightsClient,
   );

@@ -40,6 +40,7 @@ import { mockServiceBusSender } from "../../__mocks__/service-bus-sender.mocks";
 import { mockPlatformInternalAPIService } from "../../__mocks__/platform-internal.mocks";
 import { PlatformInternalAPIClient } from "../../repositories/platform-internal-client";
 import { CallbackDeps } from "../../services/oidc";
+import { loadOidcSessionRollbackConfig } from "../../config/oidc-session-rollback";
 import { OneIdAPIClient } from "../../repositories/one-id-api";
 import { sha256 } from "@pagopa/io-functions-commons/dist/src/utils/crypto";
 import { WithIP } from "../../utils/network";
@@ -167,6 +168,7 @@ describe("OidcController#callbackEndpoint", () => {
     platformInternalAPIClient: {} as PlatformInternalAPIClient,
     platformInternalAPIService: mockPlatformInternalAPIService,
     oneIdAPIClient: {} as OneIdAPIClient,
+    oidcSessionRollback: loadOidcSessionRollbackConfig(process.env),
     ageLimit: LOGIN_AGE_LIMIT,
     validateSpidUser: vi.fn(),
     getIdentityProvider: vi.fn(),

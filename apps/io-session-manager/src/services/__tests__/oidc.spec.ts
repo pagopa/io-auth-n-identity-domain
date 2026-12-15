@@ -28,6 +28,7 @@ import { mockPlatformInternalAPIService } from "../../__mocks__/platform-interna
 import { PlatformInternalAPIClient } from "../../repositories/platform-internal-client";
 
 import {
+  buildSpidUserPayload,
   CallbackDeps,
   exchangeCode,
   getLoginAuxiliaryData,
@@ -36,6 +37,7 @@ import {
   reserve,
   resolveOidcEnvConfiguration,
   performSAMLAssertionChecks,
+  sessionManagerPt4RollbackAcsWrapper,
 } from "../oidc";
 import {
   CallbackSuccessInput,
@@ -58,6 +60,7 @@ import {
   getOidcConfiguration,
 } from "../../repositories/oidc-client";
 import * as OneIdConfig from "../../config/one-id";
+import { loadOidcSessionRollbackConfig } from "../../config/oidc-session-rollback";
 import { JwkPubKeyHashAlgorithmEnum } from "../../generated/lollipop-api/JwkPubKeyHashAlgorithm";
 import type * as client from "openid-client" with { "resolution-mode": "import" };
 import {
@@ -775,6 +778,7 @@ describe("OidcService#performSAMLAssertionChecks", () => {
 describe("OidcService#OIDCCallback", () => {
   afterEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
   const AGE_LIMIT = 18;
 
@@ -802,11 +806,105 @@ describe("OidcService#OIDCCallback", () => {
     platformInternalAPIClient: {} as PlatformInternalAPIClient,
     platformInternalAPIService: mockPlatformInternalAPIService,
     oneIdAPIClient: mockedOneIdAPIClient,
+    oidcSessionRollback: loadOidcSessionRollbackConfig({
+      IO_SESSION_MANAGER_INTERNAL_OI_API_BASE_URL:
+        "https://session-manager-internal.example.com/api/auth/v2",
+      IO_SESSION_MANAGER_INTERNAL_OI_API_KEY: "test-api-key",
+    }),
     clientIP: "10.0.0.1" as IPString,
     req: {} as express.Request,
     validateSpidUser: vi.fn(),
     getIdentityProvider: vi.fn(),
   };
+
+  describe("sessionManagerPt4RollbackAcsWrapper", () => {
+    const baseUrl = new URL(
+      "https://session-manager-internal.example.com/api/auth/v2/",
+    );
+    const apiKey = NonEmptyString.decode("test-api-key");
+    if (E.isLeft(apiKey)) {
+      throw new Error("Invalid API key fixture");
+    }
+    const assertion = safeXMLParseFromString(aSAMLAssertionXML);
+    if (O.isNone(assertion) || !NonEmptyString.is(aSAMLAssertionXML)) {
+      throw new Error("Invalid SAML assertion fixture");
+    }
+    const fetchMock = vi.fn<typeof fetch>();
+    const user = buildSpidUserPayload(
+      anIdTokenClaims,
+      { assertion: assertion.value, assertionXml: aSAMLAssertionXML },
+      callbackDeps.req,
+    );
+    const additionalProps = {
+      loginType: anAuxiliaryData.loginType,
+      currentUser: anAuxiliaryData.currentUser,
+    };
+    const wrappedAcs = sessionManagerPt4RollbackAcsWrapper({
+      baseUrl,
+      apiKey: apiKey.right,
+    })(callbackDeps);
+
+    beforeEach(() => {
+      fetchMock.mockReset();
+      vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    test("soft deletes the session before delegating to ACS", async () => {
+      const response = ResponsePermanentRedirect({
+        href: "https://localhost/success",
+      });
+      const acs = vi.fn().mockResolvedValueOnce(response);
+      mockedAcs.mockReturnValueOnce(acs);
+      fetchMock.mockResolvedValueOnce(Response.json({ message: "ok" }));
+
+      expect(await wrappedAcs(user, additionalProps)).toBe(response);
+      expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+        new URL(`sessions/${user.fiscalNumber}/soft-delete`, baseUrl),
+        {
+          method: "POST",
+          headers: { "x-functions-key": apiKey.right },
+          redirect: "error",
+          signal: expect.any(AbortSignal),
+        },
+      );
+      expect(mockedAcs).toHaveBeenCalledExactlyOnceWith(callbackDeps);
+      expect(acs).toHaveBeenCalledExactlyOnceWith(user, additionalProps);
+      expect(fetchMock.mock.invocationCallOrder[0]).toBeLessThan(
+        mockedAcs.mock.invocationCallOrder[0],
+      );
+    });
+
+    test.each([204, 400, 403, 500])(
+      "returns an internal error without calling ACS on HTTP %i",
+      async (status) => {
+        fetchMock.mockResolvedValueOnce(new Response(null, { status }));
+
+        expect(await wrappedAcs(user, additionalProps)).toMatchObject({
+          kind: "IResponseErrorInternal",
+        });
+        expect(mockedAcs).not.toHaveBeenCalled();
+      },
+    );
+
+    test.each([
+      ["a network error", new TypeError("fetch failed")],
+      ["a timeout", new DOMException("Request timed out", "TimeoutError")],
+    ])(
+      "returns an internal error without calling ACS on %s",
+      async (_label, error) => {
+        fetchMock.mockRejectedValueOnce(error);
+
+        expect(await wrappedAcs(user, additionalProps)).toMatchObject({
+          kind: "IResponseErrorInternal",
+        });
+        expect(mockedAcs).not.toHaveBeenCalled();
+      },
+    );
+  });
 
   test.each(["redis-rejection", "redis-decode"])(
     "should not expose diagnostic values on %s failure",
@@ -1185,7 +1283,7 @@ describe("OidcService#OIDCCallback", () => {
     );
   });
 
-  test("should call acs and return its response on a successful callback", async () => {
+  const mockVerifiedOidcCallback = () => {
     mockGet.mockResolvedValueOnce(
       JSON.stringify(LoginAuxiliaryData.encode(anAuxiliaryData)),
     );
@@ -1199,15 +1297,42 @@ describe("OidcService#OIDCCallback", () => {
       claims: () => anIdTokenClaims,
     } as never);
     mockGetSamlAssertion.mockReturnValueOnce(TE.right(aSAMLAssertionXML));
+  };
 
+  test.each([false, true])("should call ACS after verification with rollback enabled=%s", async (enabled) => {
+    mockVerifiedOidcCallback();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({ message: "ok" }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { oidcSessionRollback, ...acsCallbackDeps } = callbackDeps;
     const anAcsResponse = ResponsePermanentRedirect({
       href: "https://localhost/success",
     });
     const mockAcsHandler = vi.fn().mockResolvedValueOnce(anAcsResponse);
     mockedAcs.mockReturnValueOnce(mockAcsHandler);
 
-    const result = await OIDCCallback(callbackDeps)(aCallbackSuccessInput);
+    const result = await OIDCCallback({
+      ...callbackDeps,
+      oidcSessionRollback: { ...oidcSessionRollback, enabled },
+    })(aCallbackSuccessInput);
 
+    if (enabled) {
+      expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+        new URL(
+          `https://session-manager-internal.example.com/api/auth/v2/sessions/${anIdTokenClaims.fiscalNumber}/soft-delete`,
+        ),
+        expect.objectContaining({
+          method: "POST",
+          headers: { "x-functions-key": "test-api-key" },
+        }),
+      );
+      expect(fetchMock.mock.invocationCallOrder[0]).toBeLessThan(
+        mockedAcs.mock.invocationCallOrder[0],
+      );
+    } else {
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
     expect(mockGet).toHaveBeenCalledWith(`RESERVE-${aState}`);
     expect(mockDel).toHaveBeenCalledWith(`RESERVE-${aState}`);
     expect(mockedExchangeAuthorizationCode).toHaveBeenCalledWith(
@@ -1223,11 +1348,12 @@ describe("OidcService#OIDCCallback", () => {
     expect(callbackUrl.searchParams.get("state")).toBe(aState);
     expect(callbackUrl.searchParams.get("code")).toBe(aCode);
     expect(mockedAcs).toHaveBeenCalledExactlyOnceWith({
-      ...callbackDeps,
+      ...acsCallbackDeps,
       isUserElegibleForValidationCookie: expect.any(Function),
       validateSpidUser: expect.any(Function),
       getIdentityProvider: expect.any(Function),
     });
+
     const injectedValidateSpidUser =
       mockedAcs.mock.calls[0][0].validateSpidUser;
     const validatedUser = injectedValidateSpidUser({});
@@ -1281,5 +1407,22 @@ describe("OidcService#OIDCCallback", () => {
         tagOverrides: { samplingEnabled: "false" },
       }),
     );
+  });
+
+  test("returns an internal error without calling ACS if rollback fails", async () => {
+    mockVerifiedOidcCallback();
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await OIDCCallback({
+      ...callbackDeps,
+      oidcSessionRollback: { ...callbackDeps.oidcSessionRollback, enabled: true },
+    })(aCallbackSuccessInput);
+
+    expect(result.kind).toBe("IResponseErrorInternal");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(mockedAcs).not.toHaveBeenCalled();
   });
 });
