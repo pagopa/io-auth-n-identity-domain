@@ -141,6 +141,10 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    if: >-
+      steps.test_filter.outputs.io-lollipop == 'true' ||
+      steps.test_filter.outputs.bruno-io-lollipop == 'true' ||
+      steps.test_filter.outputs.io-session-manager == 'true'
     steps:
       - name: Check out code
         uses: actions/checkout@c85c95e3d7251135ab7dc9ce3241c5835cc595a9 # v3.5.3
