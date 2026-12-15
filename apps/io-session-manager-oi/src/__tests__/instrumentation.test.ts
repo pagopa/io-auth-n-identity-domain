@@ -1,9 +1,10 @@
 import { initAzureMonitor } from "@pagopa/azure-tracing/azure-monitor";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   FastifyOtelInstrumentation: vi.fn(),
   initAzureMonitor: vi.fn(),
+  SamplingExemptionsLogRecordProcessor: vi.fn(),
 }));
 
 vi.mock("@fastify/otel", () => ({
@@ -12,17 +13,40 @@ vi.mock("@fastify/otel", () => ({
 
 vi.mock("@pagopa/azure-tracing/azure-monitor", () => ({
   initAzureMonitor: mocks.initAzureMonitor,
+  SamplingExemptionsLogRecordProcessor:
+    mocks.SamplingExemptionsLogRecordProcessor,
 }));
 
 describe("instrumentation", () => {
+  const originalServiceName = process.env.OTEL_SERVICE_NAME;
+
+  afterEach(() => {
+    if (originalServiceName === undefined) {
+      delete process.env.OTEL_SERVICE_NAME;
+    } else {
+      process.env.OTEL_SERVICE_NAME = originalServiceName;
+    }
+  });
+
   it("initializes Azure Monitor instrumentation", async () => {
+    delete process.env.OTEL_SERVICE_NAME;
     await import("../instrumentation.js");
 
     expect(mocks.FastifyOtelInstrumentation).toHaveBeenCalledExactlyOnceWith({
       registerOnInitialization: true,
     });
-    expect(initAzureMonitor).toHaveBeenCalledExactlyOnceWith([
-      mocks.FastifyOtelInstrumentation.mock.instances[0],
-    ]);
+    expect(process.env.OTEL_SERVICE_NAME).toBe("io-session-manager-oi");
+    expect(
+      mocks.SamplingExemptionsLogRecordProcessor,
+    ).toHaveBeenCalledExactlyOnceWith();
+    expect(initAzureMonitor).toHaveBeenCalledExactlyOnceWith(
+      [mocks.FastifyOtelInstrumentation.mock.instances[0]],
+      {
+        enableTraceBasedSamplingForLogs: true,
+        logRecordProcessors: [
+          mocks.SamplingExemptionsLogRecordProcessor.mock.instances[0],
+        ],
+      },
+    );
   });
 });

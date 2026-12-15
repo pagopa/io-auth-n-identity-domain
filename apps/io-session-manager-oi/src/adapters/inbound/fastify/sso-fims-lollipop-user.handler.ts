@@ -1,4 +1,5 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import { FastifyInstance } from "fastify";
@@ -61,6 +62,7 @@ export type SsoFimsLollipopUserHandlerDeps = {
   allowedIpSourceRange: ReadonlyArray<string>;
   middlewares: readonly [AuthenticationMiddleware<"fims">];
   useCase: GetLollipopUserForFimsUseCase;
+  logger: Logger;
 };
 
 export const mountSsoFimsLollipopUserHandler = (
@@ -72,15 +74,13 @@ export const mountSsoFimsLollipopUserHandler = (
     scope.addHook("preHandler", createCheckIpHook(deps.allowedIpSourceRange));
     mountFastifyRoute(scope, {
       contract: ssoFimsLollipopUserContract,
+      logger: deps.logger,
       middlewares: deps.middlewares,
       inputMapper: (req, context) => ({
         session: context.session,
         operationId: req.body.operation_id,
       }),
-      outputMapper: ({
-        profile,
-        lcParams,
-      }) => ({
+      outputMapper: ({ profile, lcParams }) => ({
         profile: {
           name: profile.name,
           family_name: profile.familyName,

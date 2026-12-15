@@ -7,6 +7,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "@pagopa/hexagonal-core";
+import { noopLogger } from "@pagopa/hexagonal-core/adapters/logger";
 import {
   type IPString,
   type LollipopAssertionRef,
@@ -129,6 +130,8 @@ const activateUserSessionUseCase = vi
   ) as unknown as ActivateUserSessionUseCase;
 
 const sendEventMock = vi.fn<AuthEventPort["sendEvent"]>();
+const trackEvent = vi.fn();
+const logger = { ...noopLogger, trackEvent };
 
 const handleOidcCallbackDeps = {
   auxiliaryDataPort,
@@ -137,6 +140,7 @@ const handleOidcCallbackDeps = {
   validateProfileLocksUseCase,
   activateUserSessionUseCase,
   authEventPort: { sendEvent: sendEventMock },
+  logger,
 };
 
 const handleOidcCallbackUseCase = makeHandleOidcCallbackUseCase(
@@ -159,6 +163,7 @@ beforeEach(() => {
     .mockImplementation(() =>
       ResultAsync.fromSafePromise(Promise.resolve(undefined)),
     );
+  trackEvent.mockReset();
 });
 
 afterEach(() => {
@@ -390,9 +395,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
       const [event] = sendEventMock.mock.calls[0];
       expect(event.ts.getTime()).toBeGreaterThanOrEqual(startedAt);
       expect(event.ts.getTime()).toBeLessThanOrEqual(Date.now());
-      expect(console.warn).toHaveBeenCalledExactlyOnceWith(
-        "Current user mismatch between auxiliary data and id token",
-      );
+      expect(trackEvent).not.toHaveBeenCalled();
       expect(getAssertionMock).not.toHaveBeenCalled();
       expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
       expect(activateUserSessionUseCase).not.toHaveBeenCalled();
@@ -462,7 +465,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
       expect(activateUserSessionUseCase).not.toHaveBeenCalled();
     });
 
-    it("validates the authentication level before checking the current user", async () => {
+    it("returns a current-user mismatch before validating the SPID level", async () => {
       exchangeMock.mockResolvedValueOnce(
         ok({
           claims: { ...CLAIMS, acr: "https://www.spid.gov.it/SpidL1" },
@@ -475,8 +478,16 @@ describe("makeHandleOidcCallbackUseCase", () => {
         ipAddress: IP_ADDRESS,
       });
 
-      expect(result._unsafeUnwrapErr()).toBeInstanceOf(ValidationError);
-      expect(sendEventMock).not.toHaveBeenCalled();
+      expect(result._unsafeUnwrap()).toEqual({
+        outcome: OUTCOME_ERROR,
+        errorCode: DIFFERENT_USER_ACTIVE_SESSION_LOGIN_ERROR_CODE,
+      });
+      expect(sendEventMock).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          eventType: "rejected_login",
+          rejectionCause: "cf_mismatch",
+        }),
+      );
       expect(getAssertionMock).not.toHaveBeenCalled();
       expect(activateUserSessionUseCase).not.toHaveBeenCalled();
     });
@@ -568,7 +579,10 @@ describe("makeHandleOidcCallbackUseCase", () => {
             `Insufficient SPID level: required ${minAuthLevel}, received ${receivedLevel}`,
           ),
         );
-        expect(getAssertionMock).not.toHaveBeenCalled();
+        expect(getAssertionMock).toHaveBeenCalledExactlyOnceWith(
+          AUXILIARY_DATA.oidcConfigurationEnv,
+          ACCESS_TOKEN,
+        );
         expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
         expect(activateUserSessionUseCase).not.toHaveBeenCalled();
       }
@@ -593,6 +607,22 @@ describe("makeHandleOidcCallbackUseCase", () => {
         "Fiscal number mismatch between id token and SAML identity assertion",
       ),
     );
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith({
+      name: "session-manager.oidc.callback.saml-verification.error",
+      properties: {
+        eventData: JSON.stringify({
+          env: AUXILIARY_DATA.oidcConfigurationEnv,
+          state: STATE,
+          nonce: AUXILIARY_DATA.nonce,
+          ipHash: toSha256(IP_ADDRESS),
+          idpEntityId: CLAIMS.idpEntityId,
+          acr: CLAIMS.acr,
+          failureReason: "saml_verification_failed",
+        }),
+        message:
+          "Validation error: Fiscal number mismatch between id token and SAML identity assertion",
+      },
+    });
     expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
     expect(activateUserSessionUseCase).not.toHaveBeenCalled();
   });
@@ -615,6 +645,22 @@ describe("makeHandleOidcCallbackUseCase", () => {
         "Assertion reference mismatch between auxiliary data and SAML identity assertion",
       ),
     );
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith({
+      name: "session-manager.oidc.callback.saml-verification.error",
+      properties: {
+        eventData: JSON.stringify({
+          env: AUXILIARY_DATA.oidcConfigurationEnv,
+          state: STATE,
+          nonce: AUXILIARY_DATA.nonce,
+          ipHash: toSha256(IP_ADDRESS),
+          idpEntityId: CLAIMS.idpEntityId,
+          acr: CLAIMS.acr,
+          failureReason: "saml_verification_failed",
+        }),
+        message:
+          "Validation error: Assertion reference mismatch between auxiliary data and SAML identity assertion",
+      },
+    });
     expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
     expect(activateUserSessionUseCase).not.toHaveBeenCalled();
   });
@@ -692,6 +738,21 @@ describe("makeHandleOidcCallbackUseCase", () => {
     });
 
     expect(result._unsafeUnwrapErr()).toBe(fetchError);
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith({
+      name: "session-manager.oidc.callback.saml-assertion.error",
+      properties: {
+        eventData: JSON.stringify({
+          env: AUXILIARY_DATA.oidcConfigurationEnv,
+          state: STATE,
+          nonce: AUXILIARY_DATA.nonce,
+          ipHash: toSha256(IP_ADDRESS),
+          idpEntityId: CLAIMS.idpEntityId,
+          acr: CLAIMS.acr,
+          failureReason: "saml_assertion_retrieval_failed",
+        }),
+        message: fetchError.message,
+      },
+    });
     expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
     expect(activateUserSessionUseCase).not.toHaveBeenCalled();
   });
@@ -710,6 +771,21 @@ describe("makeHandleOidcCallbackUseCase", () => {
     expect(result._unsafeUnwrapErr()).toEqual(
       new GenericError(fetchError.message),
     );
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith({
+      name: "session-manager.oidc.callback.saml-assertion.error",
+      properties: {
+        eventData: JSON.stringify({
+          env: AUXILIARY_DATA.oidcConfigurationEnv,
+          state: STATE,
+          nonce: AUXILIARY_DATA.nonce,
+          ipHash: toSha256(IP_ADDRESS),
+          idpEntityId: CLAIMS.idpEntityId,
+          acr: CLAIMS.acr,
+          failureReason: "saml_assertion_retrieval_failed",
+        }),
+        message: new GenericError(fetchError.message).message,
+      },
+    });
     expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
     expect(activateUserSessionUseCase).not.toHaveBeenCalled();
   });

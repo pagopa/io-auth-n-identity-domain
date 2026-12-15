@@ -6,9 +6,9 @@ const mocks = vi.hoisted(() => ({
   loadPackageInfo: vi.fn(),
   createConfigLoader: vi.fn(),
   createApp: vi.fn(),
-  getLogger: vi.fn(),
+  makeDefaultApplicationInsightsLogger: vi.fn(),
   loggerWith: vi.fn(),
-  logger: { info: vi.fn(), error: vi.fn(), with: vi.fn() },
+  logger: { info: vi.fn(), error: vi.fn(), flush: vi.fn(), with: vi.fn() },
   listen: vi.fn(),
   close: vi.fn(),
   exit: vi.fn<typeof process.exit>(() => undefined as never),
@@ -28,9 +28,13 @@ vi.mock("../domain/value-objects/configs/index.js", () => ({
   ConfigSchema: {},
 }));
 vi.mock("../app.js", () => ({ createApp: mocks.createApp }));
-vi.mock("../telemetry-client.js", () => ({
-  getLogger: mocks.getLogger,
-}));
+vi.mock(
+  "@pagopa/hexagonal-core/adapters/logger/application-insights-otel",
+  () => ({
+    makeDefaultApplicationInsightsLogger:
+      mocks.makeDefaultApplicationInsightsLogger,
+  }),
+);
 
 const handlers = new Map<string, (...args: unknown[]) => void>();
 const originalExitCode = process.exitCode;
@@ -52,7 +56,9 @@ beforeEach(() => {
   mocks.logger.error = mocks.loggerError;
   mocks.loggerWith.mockReset().mockReturnValue(mocks.logger);
   mocks.logger.with = mocks.loggerWith;
-  mocks.getLogger.mockReset().mockReturnValue(mocks.logger);
+  mocks.makeDefaultApplicationInsightsLogger
+    .mockReset()
+    .mockReturnValue(mocks.logger);
   vi.spyOn(process, "exit").mockImplementation(mocks.exit);
   vi.spyOn(console, "error").mockImplementation(mocks.logError);
   mocks.loadConfig
@@ -103,10 +109,13 @@ describe("application lifecycle", () => {
       "Server listening",
       { host: "127.0.0.1", port: 8080 },
     );
-    expect(mocks.getLogger).toHaveBeenCalledExactlyOnceWith(
-      "test-app",
-      "1.0.0",
-    );
+    expect(
+      mocks.makeDefaultApplicationInsightsLogger,
+    ).toHaveBeenCalledExactlyOnceWith({ serviceName: "test-app" });
+    expect(mocks.loggerWith).toHaveBeenCalledWith({
+      service: "test-app",
+      version: "1.0.0",
+    });
     expect(mocks.loggerWith).toHaveBeenCalledWith({ component: "lifecycle" });
     expect(mocks.loggerWith).toHaveBeenCalledWith({ component: "main" });
     expect(mocks.exit).not.toHaveBeenCalled();
@@ -130,9 +139,25 @@ describe("application lifecycle", () => {
       finishClose();
       await vi.advanceTimersByTimeAsync(0);
       expect(mocks.exit).toHaveBeenCalledExactlyOnceWith(0);
+      expect(mocks.logger.flush).toHaveBeenCalledOnce();
       expect(vi.getTimerCount()).toBe(0);
     },
   );
+
+  it("exits normally when telemetry flush fails", async () => {
+    const error = new Error("flush failed");
+    mocks.logger.flush.mockRejectedValueOnce(error);
+    await import("../main.js");
+
+    emit("SIGTERM");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(mocks.logError).toHaveBeenCalledWith(
+      "Failed to flush telemetry:",
+      error,
+    );
+    expect(mocks.exit).toHaveBeenCalledExactlyOnceWith(0);
+  });
 
   it("closes only once when signals are repeated", async () => {
     await import("../main.js");
@@ -144,6 +169,7 @@ describe("application lifecycle", () => {
 
     expect(mocks.close).toHaveBeenCalledOnce();
     expect(mocks.exit).toHaveBeenCalledExactlyOnceWith(0);
+    expect(mocks.logger.flush).toHaveBeenCalledOnce();
   });
 
   it.each(["uncaughtException", "unhandledRejection"])(

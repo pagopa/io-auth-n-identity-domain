@@ -1,4 +1,5 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { FastifyInstance } from "fastify";
 
@@ -57,9 +58,11 @@ export const mountHealthCheckHandler =
   (
     server: FastifyInstance,
     useCase: ReturnType<typeof getHealthCheckUseCase>,
+    logger: Logger,
   ): void => {
     mountFastifyRoute(server, {
       contract: healthcheckContract(healthCheckContractTemplates[type]),
+      logger,
       inputMapper: () => ({}),
       useCase,
     });

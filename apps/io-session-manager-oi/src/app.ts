@@ -85,7 +85,6 @@ import {
   TokenParsingStrategyFactory,
   TokenTransportStrategyFactory,
 } from "./middlewares/authentication/index.js";
-import { withErrorResultLogging } from "./middlewares/index.js";
 
 /** Provides a lazily initialized credential shared by the Azure clients. */
 class AzureCredential {
@@ -453,6 +452,7 @@ const createUseCases = (
     lollipopPort: adapters.fetchLollipopAdapter,
     oidcClientPort: adapters.oidcExchangeAdapter,
     oidcConfigPort: adapters.oidcConfigAdapter,
+    logger: logger.with({ component: "reserve" }),
   });
 
   const invalidatePreviousUserStateUseCase =
@@ -512,7 +512,7 @@ const createUseCases = (
     identityAssertionFetcherPort: adapters.oneIdIdentityAssertionFetcherAdapter,
     validateProfileLocksUseCase,
     activateUserSessionUseCase: activateUserSessionRolloutUseCase,
-    logger,
+    logger: logger.with({ component: "callback" }),
   });
 
   const fastLoginUseCase = makeFastLoginUseCase({
@@ -624,58 +624,56 @@ const mountHealthChecks = (
   const liveness = "liveness";
   mountHealthCheckHandler(liveness)(
     server,
-    withErrorResultLogging(logger.with({ component: liveness }))(
-      getHealthCheckUseCase(packageInfo),
-    ),
+    getHealthCheckUseCase(packageInfo),
+    logger.with({ component: liveness }),
   );
 
   const readiness = "readiness";
   mountHealthCheckHandler(readiness)(
     server,
-    withErrorResultLogging(logger.with({ component: readiness }))(
-      getHealthCheckUseCase(packageInfo, [
-        {
-          name: adapters.lockedProfilesAdapter.constructor.name,
-          port: adapters.lockedProfilesAdapter,
-        },
-        {
-          name: adapters.technicalLockedProfilesAdapter.constructor.name,
-          port: adapters.technicalLockedProfilesAdapter,
-        },
-        {
-          name: adapters.technicalLockedProfilesRedisAdapter.constructor.name,
-          port: adapters.technicalLockedProfilesRedisAdapter,
-        },
-        {
-          name: adapters.notificationStorageQueueAdapter.constructor.name,
-          port: adapters.notificationStorageQueueAdapter,
-        },
-        {
-          name: adapters.auxiliaryStorageAdapter.constructor.name,
-          port: adapters.auxiliaryStorageAdapter,
-        },
-        {
-          name: adapters.authEventServiceBusAdapter.constructor.name,
-          port: adapters.authEventServiceBusAdapter,
-        },
-        {
-          name: adapters.sessionCosmosAdapter.constructor.name,
-          port: adapters.sessionCosmosAdapter,
-        },
-        {
-          name: adapters.lollipopActivationCosmosAdapter.constructor.name,
-          port: adapters.lollipopActivationCosmosAdapter,
-        },
-        {
-          name: adapters.oneIdIdentityAssertionFetcherAdapter.constructor.name,
-          port: adapters.oneIdIdentityAssertionFetcherAdapter,
-        },
-        {
-          name: adapters.lollipopRevocationQueueAdapter.constructor.name,
-          port: adapters.lollipopRevocationQueueAdapter,
-        },
-      ]),
-    ),
+    getHealthCheckUseCase(packageInfo, [
+      {
+        name: adapters.lockedProfilesAdapter.constructor.name,
+        port: adapters.lockedProfilesAdapter,
+      },
+      {
+        name: adapters.technicalLockedProfilesAdapter.constructor.name,
+        port: adapters.technicalLockedProfilesAdapter,
+      },
+      {
+        name: adapters.technicalLockedProfilesRedisAdapter.constructor.name,
+        port: adapters.technicalLockedProfilesRedisAdapter,
+      },
+      {
+        name: adapters.notificationStorageQueueAdapter.constructor.name,
+        port: adapters.notificationStorageQueueAdapter,
+      },
+      {
+        name: adapters.auxiliaryStorageAdapter.constructor.name,
+        port: adapters.auxiliaryStorageAdapter,
+      },
+      {
+        name: adapters.authEventServiceBusAdapter.constructor.name,
+        port: adapters.authEventServiceBusAdapter,
+      },
+      {
+        name: adapters.sessionCosmosAdapter.constructor.name,
+        port: adapters.sessionCosmosAdapter,
+      },
+      {
+        name: adapters.lollipopActivationCosmosAdapter.constructor.name,
+        port: adapters.lollipopActivationCosmosAdapter,
+      },
+      {
+        name: adapters.oneIdIdentityAssertionFetcherAdapter.constructor.name,
+        port: adapters.oneIdIdentityAssertionFetcherAdapter,
+      },
+      {
+        name: adapters.lollipopRevocationQueueAdapter.constructor.name,
+        port: adapters.lollipopRevocationQueueAdapter,
+      },
+    ]),
+    logger.with({ component: readiness }),
   );
 };
 
@@ -701,16 +699,22 @@ const mountRoutes = ({
   middlewares: ReturnType<typeof createAuthenticationMiddlewares>;
   logger: Logger;
 }) => {
-  mountReserveHandler(server, useCases.reserveUseCase);
+  mountReserveHandler(
+    server,
+    useCases.reserveUseCase,
+    logger.with({ component: "reserve" }),
+  );
 
   mountGenerateNonceHandler(
     server,
     makeGenerateNonceUseCase(adapters.fastLoginAdapter),
+    logger.with({ component: "generateNonce" }),
   );
 
   mountFastLoginHandler(server, {
     middlewares: [extractIpMiddleware] as const,
     useCase: useCases.fastLoginUseCase,
+    logger: logger.with({ component: "fastLogin" }),
   });
 
   mountCallbackHandler(server, {
@@ -718,18 +722,21 @@ const mountRoutes = ({
     handleOidcCallbackUseCase: useCases.handleOidcCallbackUseCase,
     loginSuccessRedirectUrl: config.LOGIN_SUCCESS_REDIRECT_URL,
     loginErrorRedirectUrl: config.LOGIN_ERROR_REDIRECT_URL,
+    logger: logger.with({ component: "callback" }),
   });
 
   mountSsoBpdUserHandler(server, {
     allowedIpSourceRange: config.ALLOW_BPD_IP_SOURCE_RANGE,
     middlewares: [middlewares.authenticateBpdMiddleware] as const,
     useCase: getUserForBpdUseCase,
+    logger: logger.with({ component: "getUserForBpd" }),
   });
 
   mountSsoFimsUserHandler(server, {
     allowedIpSourceRange: config.ALLOW_FIMS_IP_SOURCE_RANGE,
     middlewares: [middlewares.authenticateFimsMiddleware] as const,
     useCase: useCases.getUserForFimsUseCase,
+    logger: logger.with({ component: "getUserForFims" }),
   });
 
   mountSsoFimsLollipopUserHandler(server, {
@@ -741,6 +748,7 @@ const mountRoutes = ({
       lollipopActivationPort: adapters.lollipopActivationCosmosAdapter,
       getUserForFimsUseCase: useCases.getUserForFimsUseCase,
     }),
+    logger: logger.with({ component: "getLollipopUserForFims" }),
   });
 
   mountSsoPagopaUserHandler(server, {
@@ -749,6 +757,7 @@ const mountRoutes = ({
     useCase: makeGetUserForPagopaUseCase({
       profilePort: adapters.profileAdapter,
     }),
+    logger: logger.with({ component: "getUserForPagopa" }),
   });
 
   mountSsoZendeskTokenHandler(server, {
@@ -758,23 +767,25 @@ const mountRoutes = ({
       profilePort: adapters.profileAdapter,
       config,
     }),
+    logger: logger.with({ component: "getTokenForZendesk" }),
   });
 
   mountGetSessionHandler({
     middlewares: [middlewares.authenticateSessionMiddleware] as const,
     useCase: useCases.getSessionUseCase,
+    logger: logger.with({ component: "getSession" }),
   })(server);
 
   mountLogoutHandler({
     middlewares: [middlewares.authenticateSessionMiddleware] as const,
     useCase: useCases.logoutUseCase,
+    logger: logger.with({ component: "logout" }),
   })(server);
 
   mountTestLoginHandler(server, {
     middlewares: [extractIpMiddleware] as const,
-    useCase: withErrorResultLogging(logger.with({ component: "testLogin" }))(
-      useCases.testLoginUseCase,
-    ),
+    useCase: useCases.testLoginUseCase,
+    logger: logger.with({ component: "testLogin" }),
   });
 
   mountGetUserIdentityHandler({
@@ -782,6 +793,7 @@ const mountRoutes = ({
     useCase: makeGetUserIdentityUseCase({
       lollipopActivationPort: adapters.lollipopActivationCosmosAdapter,
     }),
+    logger: logger.with({ component: "getUserIdentity" }),
   })(server);
 };
 
