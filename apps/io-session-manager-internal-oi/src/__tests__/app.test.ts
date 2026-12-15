@@ -89,6 +89,15 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ active: false }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    ),
+  );
   vi.spyOn(
     SessionCosmosAdapter.prototype,
     "findActiveSession",
@@ -544,7 +553,12 @@ describe("createApp", () => {
   );
 
   it("serves whitelisted fiscal codes from the new service", async () => {
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ active: false }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const { server } = await createTestApp();
     try {
@@ -556,7 +570,7 @@ describe("createApp", () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.json()).toEqual({ active: false });
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledOnce();
     } finally {
       await server.close();
     }
