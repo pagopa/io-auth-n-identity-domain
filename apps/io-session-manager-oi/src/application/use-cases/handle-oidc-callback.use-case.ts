@@ -27,6 +27,8 @@ import { toFullyQualifiedSpidLevel } from "../../utils/spid.js";
 import { ActivateUserSessionUseCase } from "./activate-user-session.use-case.js";
 import type { ValidateProfileLocksUseCase } from "./validate-profile-locks.use-case.js";
 
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
+
 const INVALID_CALLBACK_ERROR_MESSAGE = "error occurred" as NonEmptyString;
 export const AUTHENTICATION_LOCKED_ERROR = "1002" as NonEmptyString;
 export const DIFFERENT_USER_ACTIVE_SESSION_LOGIN_ERROR_CODE =
@@ -57,6 +59,7 @@ export type HandleOidcCallbackDeps = {
   identityAssertionFetcherPort: IdentityAssertionFetcherPort;
   validateProfileLocksUseCase: ValidateProfileLocksUseCase;
   activateUserSessionUseCase: ActivateUserSessionUseCase;
+  logger: Logger;
 };
 
 // Business outcome of the callback.
@@ -96,6 +99,14 @@ export const makeHandleOidcCallbackUseCase =
       callback.state,
     );
     if (auxiliaryDataResult.isErr()) {
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.auxiliary-data.error",
+        properties: {
+          eventData: JSON.stringify(callback.state),
+          message: auxiliaryDataResult.error.message,
+        },
+      });
+
       return auxiliaryDataResult.error instanceof NotFoundError
         ? err(new AuthenticationError())
         : err(new GenericError(auxiliaryDataResult.error.message));
@@ -103,10 +114,19 @@ export const makeHandleOidcCallbackUseCase =
     const auxiliaryData = auxiliaryDataResult.value;
 
     if (callback.code === undefined) {
+      const errorMessage = callback.error ?? INVALID_CALLBACK_ERROR_MESSAGE;
+
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.received-code.error",
+        properties: {
+          message: `No code received in callback by OI: ${errorMessage}`,
+        },
+      });
+
       return ok({
         outcome: OUTCOME_ERROR,
         errorCode: parseErrorCode(callback.error_description),
-        errorMessage: callback.error ?? INVALID_CALLBACK_ERROR_MESSAGE,
+        errorMessage: errorMessage,
       });
     }
 
@@ -120,6 +140,18 @@ export const makeHandleOidcCallbackUseCase =
       expectedNonce: auxiliaryData.nonce,
     });
     if (exchangeResult.isErr()) {
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.code-exchange.error",
+        properties: {
+          eventData: JSON.stringify({
+            env: auxiliaryData.oidcConfigurationEnv,
+            code: callback.code,
+            state: callback.state,
+            expectedNonce: auxiliaryData.nonce,
+          }),
+          message: exchangeResult.error.message,
+        },
+      });
       return err(exchangeResult.error);
     }
 
@@ -128,13 +160,31 @@ export const makeHandleOidcCallbackUseCase =
       exchangeResult.value.claims.fiscalNumber,
     );
     if (isFiscalCodeAllowedResult.isErr()) {
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.fiscal-code-verification.error",
+        properties: {
+          eventData: JSON.stringify({
+            fiscalCode: exchangeResult.value.claims.fiscalNumber,
+            env: auxiliaryData.oidcConfigurationEnv,
+          }),
+          message: isFiscalCodeAllowedResult.error.message,
+        },
+      });
       return err(isFiscalCodeAllowedResult.error);
     }
 
     if (!isFiscalCodeAllowedResult.value) {
-      return err(
-        new ForbiddenError()
-      );
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.fiscal-code-verification.error",
+        properties: {
+          eventData: JSON.stringify({
+            fiscalCode: exchangeResult.value.claims.fiscalNumber,
+            env: auxiliaryData.oidcConfigurationEnv,
+          }),
+          message: "Fiscal code not allowed for this environment",
+        },
+      });
+      return err(new ForbiddenError());
     }
 
     const idTokenClaims = exchangeResult.value.claims;
@@ -145,6 +195,17 @@ export const makeHandleOidcCallbackUseCase =
     if (
       !isSpidLevelGreaterOrEqual(idTokenClaims.acr, auxiliaryData.minAuthLevel)
     ) {
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.min-auth-level.error",
+        properties: {
+          eventData: JSON.stringify({
+            acr: idTokenClaims.acr,
+            minAuthLevel: auxiliaryData.minAuthLevel,
+          }),
+          message: "Min auth level not satisfied by the received SPID level",
+        },
+      });
+
       return err(
         new ValidationError(
           `Insufficient SPID level: required ${auxiliaryData.minAuthLevel}, received ${idTokenClaims.acr.replace("https://www.spid.gov.it/", "")}`,
@@ -156,7 +217,6 @@ export const makeHandleOidcCallbackUseCase =
       auxiliaryData.currentUser &&
       auxiliaryData.currentUser !== toSha256(idTokenClaims.fiscalNumber)
     ) {
-      console.warn("Current user mismatch between auxiliary data and id token");
       sendRejectedLoginEvent(deps)({
         ...createBaseRejectedLoginEventData(
           idTokenClaims.fiscalNumber,
@@ -165,6 +225,17 @@ export const makeHandleOidcCallbackUseCase =
         ),
         rejectionCause: "cf_mismatch",
         currentFiscalCodeHash: auxiliaryData.currentUser,
+      });
+
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.user-mismatch.error",
+        properties: {
+          eventData: JSON.stringify({
+            currentUser: auxiliaryData.currentUser,
+            idTokenClaims: idTokenClaims.acr,
+          }),
+          message: "User mismatch between auxiliary data and id token",
+        },
       });
       return ok({
         outcome: OUTCOME_ERROR,
@@ -181,6 +252,15 @@ export const makeHandleOidcCallbackUseCase =
         exchangeResult.value.accessToken,
       );
     if (assertionResult.isErr()) {
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.saml-assertion.error",
+        properties: {
+          eventData: JSON.stringify({
+            env: auxiliaryData.oidcConfigurationEnv,
+          }),
+          message: assertionResult.error.message,
+        },
+      });
       const error = assertionResult.error;
       switch (error.kind) {
         case "ValidationError":
@@ -199,6 +279,16 @@ export const makeHandleOidcCallbackUseCase =
     /* Identity assertion consistency checks */
     /*****************************************/
     if (assertion.claims.fiscalCode !== idTokenClaims.fiscalNumber) {
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.saml-verification.error",
+        properties: {
+          eventData: JSON.stringify({
+            claimsFiscalCode: assertion.claims.fiscalCode,
+          }),
+          message:
+            "Fiscal code mismatch between id token and identity assertions",
+        },
+      });
       return err(
         new ValidationError(
           `Fiscal number mismatch between id token and ${assertion.type} identity assertion`,
@@ -207,6 +297,17 @@ export const makeHandleOidcCallbackUseCase =
     }
 
     if (assertion.assertionRef !== auxiliaryData.lollipopAssertionRef) {
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.saml-verification.error",
+        properties: {
+          eventData: JSON.stringify({
+            assertionAssertionRef: assertion.assertionRef,
+            lollipopAssertionRef: auxiliaryData.lollipopAssertionRef,
+          }),
+          message:
+            "AssertionRef mismatch between identity assertions and auxiliary data",
+        },
+      });
       return err(
         new ValidationError(
           `Assertion reference mismatch between auxiliary data and ${assertion.type} identity assertion`,
@@ -217,6 +318,7 @@ export const makeHandleOidcCallbackUseCase =
     /****************************/
     /* Profile locks validation */
     /****************************/
+
     const validateProfileLocksResult = await deps.validateProfileLocksUseCase({
       fiscalCode: idTokenClaims.fiscalNumber,
       checks:
@@ -226,6 +328,19 @@ export const makeHandleOidcCallbackUseCase =
     });
     if (validateProfileLocksResult.isErr()) {
       const error = validateProfileLocksResult.error;
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.validate-profile-locks.error",
+        properties: {
+          eventData: JSON.stringify({
+            fiscalCode: idTokenClaims.fiscalNumber,
+            checks:
+              idTokenClaims.acr === "https://www.spid.gov.it/SpidL3"
+                ? ["technical"]
+                : ["user-set", "technical"],
+          }),
+          message: validateProfileLocksResult.error.message,
+        },
+      });
       switch (error.kind) {
         case "ForbiddenError":
           switch (error.tag) {
@@ -295,8 +410,37 @@ export const makeHandleOidcCallbackUseCase =
       oidcEnvironment: auxiliaryData.oidcConfigurationEnv,
     });
     if (activateResult.isErr()) {
+      deps.logger.trackEvent({
+        name: "session-manager.oidc.callback.validate-profile-locks.error",
+        properties: {
+          eventData: JSON.stringify({
+            assertion: {
+              assertionRef: assertion.assertionRef,
+              rawAssertion: assertion.rawAssertion,
+              type: assertion.type,
+            },
+            oidcEnvironment: auxiliaryData.oidcConfigurationEnv,
+          }),
+          message: activateResult.error.message,
+        },
+      });
+
       return err(activateResult.error);
     }
+
+    deps.logger.trackEvent({
+      name: "session-manager.oidc.callback.verified.info",
+      properties: {
+        eventData: JSON.stringify({
+          env: auxiliaryData.oidcConfigurationEnv,
+          state: callback.state,
+          nonce: auxiliaryData.nonce,
+          ipHash: toSha256(ipAddress),
+          acr: idTokenClaims.acr,
+          idpEntityId: idTokenClaims.idpEntityId,
+        }),
+      },
+    });
 
     return ok({ outcome: OUTCOME_SUCCESS, token: activateResult.value });
   };
