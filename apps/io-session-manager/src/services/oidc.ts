@@ -625,7 +625,9 @@ export const OIDCCallback =
       getIdentityProvider: (issuer) =>
         getIdpFriendlyName(auxiliaryData.oidcConfigurationEnv, issuer),
     };
-    const handleAcs = oidcSessionRollback.enabled
+    const handleAcs = oidcSessionRollback.isUserEligibleForSessionRollback(
+      userPayload.fiscalNumber,
+    )
       ? sessionManagerPt4RollbackAcsWrapper(oidcSessionRollback)(acsDependencies)
       : AuthenticationController.acs(acsDependencies);
     return handleAcs(userPayload, additionalProps);
