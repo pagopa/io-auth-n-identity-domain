@@ -1,8 +1,8 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import type { FastifyInstance } from "fastify";
-
 
 import { makeGenerateNonceUseCase } from "../../../application/use-cases/generate-nonce.use-case.js";
 import { BASE_PATH } from "../base-path.js";
@@ -30,9 +30,11 @@ const generateNonceContract = defineRoute({
 export const mountGenerateNonceHandler = (
   server: FastifyInstance,
   useCase: ReturnType<typeof makeGenerateNonceUseCase>,
+  logger: Logger,
 ): void => {
   mountFastifyRoute(server, {
     contract: generateNonceContract,
+    logger,
     inputMapper: () => ({}),
     outputMapper: (result) => ({ nonce: result }),
     useCase,

@@ -1,4 +1,6 @@
 import { AuthenticationError } from "@pagopa/hexagonal-core";
+import { noopLogger } from "@pagopa/hexagonal-core/adapters/logger";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import fastify from "fastify";
 import { err, ok } from "neverthrow";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,6 +19,15 @@ describe("logout handler", () => {
   let server: ReturnType<typeof fastify>;
   const authenticate = vi.fn<AuthenticationMiddleware<"session">>();
   const logout = vi.fn<LogoutUseCase>();
+  const scopedLogger = {
+    ...noopLogger,
+    trackException: vi.fn(),
+    warn: vi.fn(),
+  };
+  const logger: Logger = {
+    ...noopLogger,
+    with: vi.fn(() => scopedLogger),
+  };
 
   beforeEach(() => {
     authenticate.mockReset().mockResolvedValue(
@@ -27,10 +38,13 @@ describe("logout handler", () => {
       }),
     );
     logout.mockReset().mockResolvedValue(ok(undefined));
+    scopedLogger.trackException.mockReset();
+    scopedLogger.warn.mockReset();
     server = fastify();
     mountLogoutHandler({
       middlewares: [authenticate],
       useCase: logout,
+      logger,
     })(server);
   });
 
@@ -74,5 +88,48 @@ describe("logout handler", () => {
 
     expect(response.statusCode).toBe(500);
     expect(response.json()).toMatchObject({ status: 500 });
+    expect(scopedLogger.trackException).toHaveBeenCalledWith(
+      expect.objectContaining({
+        error: aGenericError,
+        properties: expect.objectContaining({ errorKind: aGenericError.kind }),
+      }),
+    );
+    expect(logger.with).toHaveBeenCalledWith({ stage: "use-case" });
+  });
+
+  it("logs client errors as warnings", async () => {
+    const error = new AuthenticationError();
+    logout.mockResolvedValueOnce(err(error));
+
+    const response = await server.inject({
+      method: "POST",
+      url: logoutRoute.path,
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(scopedLogger.warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ errorKind: error.kind }),
+    );
+    expect(scopedLogger.trackException).not.toHaveBeenCalled();
+    expect(logger.with).toHaveBeenCalledWith({ stage: "use-case" });
+  });
+
+  it("logs thrown use-case exceptions without changing the response", async () => {
+    const error = new Error("unexpected failure");
+    logout.mockRejectedValueOnce(error);
+
+    const response = await server.inject({
+      method: "POST",
+      url: logoutRoute.path,
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(scopedLogger.trackException).toHaveBeenCalledWith(
+      expect.objectContaining({
+        error,
+      }),
+    );
+    expect(logger.with).toHaveBeenCalledWith({ stage: "use-case" });
   });
 });

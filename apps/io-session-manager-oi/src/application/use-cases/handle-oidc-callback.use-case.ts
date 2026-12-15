@@ -8,6 +8,7 @@ import {
   UseCase,
   ValidationError,
 } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import {
   IPString,
   LollipopAssertionRef,
@@ -16,18 +17,21 @@ import {
 import { AuthEvent, SpidLevel } from "@pagopa/io-auth-n-identity-session";
 import type { ClientSessionToken } from "@pagopa/io-auth-n-identity-session/value-objects";
 import type { AuthEventPort } from "@pagopa/io-session-manager-core";
-import { err, ok } from "neverthrow";
+import { err, ok, type Result } from "neverthrow";
 
 import { AuxiliaryDataPort } from "../../domain/ports/outbound/auxiliary-data.port.js";
 import { IdentityAssertionFetcherPort } from "../../domain/ports/outbound/identity-assertion-fetcher.port.js";
 import { OidcClientPort } from "../../domain/ports/outbound/oidc.port.js";
-import { SpidAuthLevel } from "../../domain/value-objects/login.vo.js";
+import type { IdentityAssertion } from "../../domain/value-objects/assertion.vo.js";
+import {
+  SpidAuthLevel,
+  type LoginAuxiliaryData,
+} from "../../domain/value-objects/login.vo.js";
+import type { OidcClaims } from "../../domain/value-objects/oidc.vo.js";
 import { toFullyQualifiedSpidLevel } from "../../utils/spid.js";
 
 import { ActivateUserSessionUseCase } from "./activate-user-session.use-case.js";
 import type { ValidateProfileLocksUseCase } from "./validate-profile-locks.use-case.js";
-
-import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 
 const INVALID_CALLBACK_ERROR_MESSAGE = "error occurred" as NonEmptyString;
 export const AUTHENTICATION_LOCKED_ERROR = "1002" as NonEmptyString;
@@ -98,11 +102,16 @@ export const makeHandleOidcCallbackUseCase =
     const auxiliaryDataResult = await deps.auxiliaryDataPort.retrieve(
       callback.state,
     );
+
     if (auxiliaryDataResult.isErr()) {
       deps.logger.trackEvent({
         name: "session-manager.oidc.callback.auxiliary-data.error",
         properties: {
-          eventData: JSON.stringify(callback.state),
+          eventData: JSON.stringify({
+            state: callback.state,
+            ipHash: toSha256(ipAddress),
+            failureReason: "auxiliary_data_unavailable",
+        }),
           message: auxiliaryDataResult.error.message,
         },
       });
@@ -115,13 +124,6 @@ export const makeHandleOidcCallbackUseCase =
 
     if (callback.code === undefined) {
       const errorMessage = callback.error ?? INVALID_CALLBACK_ERROR_MESSAGE;
-
-      deps.logger.trackEvent({
-        name: "session-manager.oidc.callback.received-code.error",
-        properties: {
-          message: `No code received in callback by OI: ${errorMessage}`,
-        },
-      });
 
       return ok({
         outcome: OUTCOME_ERROR,
@@ -147,7 +149,9 @@ export const makeHandleOidcCallbackUseCase =
             env: auxiliaryData.oidcConfigurationEnv,
             code: callback.code,
             state: callback.state,
-            expectedNonce: auxiliaryData.nonce,
+            nonce: auxiliaryData.nonce,
+            failureReason: "code_exchange_failed",
+            ipHash: toSha256(ipAddress),
           }),
           message: exchangeResult.error.message,
         },
@@ -160,30 +164,10 @@ export const makeHandleOidcCallbackUseCase =
       exchangeResult.value.claims.fiscalNumber,
     );
     if (isFiscalCodeAllowedResult.isErr()) {
-      deps.logger.trackEvent({
-        name: "session-manager.oidc.callback.fiscal-code-verification.error",
-        properties: {
-          eventData: JSON.stringify({
-            fiscalCode: exchangeResult.value.claims.fiscalNumber,
-            env: auxiliaryData.oidcConfigurationEnv,
-          }),
-          message: isFiscalCodeAllowedResult.error.message,
-        },
-      });
       return err(isFiscalCodeAllowedResult.error);
     }
 
     if (!isFiscalCodeAllowedResult.value) {
-      deps.logger.trackEvent({
-        name: "session-manager.oidc.callback.fiscal-code-verification.error",
-        properties: {
-          eventData: JSON.stringify({
-            fiscalCode: exchangeResult.value.claims.fiscalNumber,
-            env: auxiliaryData.oidcConfigurationEnv,
-          }),
-          message: "Fiscal code not allowed for this environment",
-        },
-      });
       return err(new ForbiddenError());
     }
 
@@ -192,26 +176,6 @@ export const makeHandleOidcCallbackUseCase =
     /***********************************/
     /* OIDC ID token claims validation */
     /***********************************/
-    if (
-      !isSpidLevelGreaterOrEqual(idTokenClaims.acr, auxiliaryData.minAuthLevel)
-    ) {
-      deps.logger.trackEvent({
-        name: "session-manager.oidc.callback.min-auth-level.error",
-        properties: {
-          eventData: JSON.stringify({
-            acr: idTokenClaims.acr,
-            minAuthLevel: auxiliaryData.minAuthLevel,
-          }),
-          message: "Min auth level not satisfied by the received SPID level",
-        },
-      });
-
-      return err(
-        new ValidationError(
-          `Insufficient SPID level: required ${auxiliaryData.minAuthLevel}, received ${idTokenClaims.acr.replace("https://www.spid.gov.it/", "")}`,
-        ),
-      );
-    }
 
     if (
       auxiliaryData.currentUser &&
@@ -227,16 +191,6 @@ export const makeHandleOidcCallbackUseCase =
         currentFiscalCodeHash: auxiliaryData.currentUser,
       });
 
-      deps.logger.trackEvent({
-        name: "session-manager.oidc.callback.user-mismatch.error",
-        properties: {
-          eventData: JSON.stringify({
-            currentUser: auxiliaryData.currentUser,
-            idTokenClaims: idTokenClaims.acr,
-          }),
-          message: "User mismatch between auxiliary data and id token",
-        },
-      });
       return ok({
         outcome: OUTCOME_ERROR,
         errorCode: DIFFERENT_USER_ACTIVE_SESSION_LOGIN_ERROR_CODE,
@@ -246,73 +200,56 @@ export const makeHandleOidcCallbackUseCase =
     /********************************/
     /* Identity assertion retrieval */
     /********************************/
-    const assertionResult =
-      await deps.identityAssertionFetcherPort.getAssertion(
-        auxiliaryData.oidcConfigurationEnv,
-        exchangeResult.value.accessToken,
-      );
+    const assertionResult = await fetchIdentityAssertion(
+      deps.identityAssertionFetcherPort,
+      auxiliaryData,
+      exchangeResult.value.accessToken,
+    );
     if (assertionResult.isErr()) {
       deps.logger.trackEvent({
         name: "session-manager.oidc.callback.saml-assertion.error",
         properties: {
           eventData: JSON.stringify({
             env: auxiliaryData.oidcConfigurationEnv,
+            state: callback.state,
+            nonce: auxiliaryData.nonce,
+            ipHash: toSha256(ipAddress),
+            idpEntityId: idTokenClaims.idpEntityId,
+            acr: idTokenClaims.acr,
+            failureReason: "saml_assertion_retrieval_failed",
           }),
           message: assertionResult.error.message,
         },
       });
-      const error = assertionResult.error;
-      switch (error.kind) {
-        case "ValidationError":
-          return err(new GenericError(error.message));
-        case "GenericError":
-          return err(error);
-        default: {
-          const _exhaustiveCheck: never = error;
-          return err(new GenericError("Unhandled error"));
-        }
-      }
+
+      return err(assertionResult.error);
     }
     const assertion = assertionResult.value;
 
-    /*****************************************/
-    /* Identity assertion consistency checks */
-    /*****************************************/
-    if (assertion.claims.fiscalCode !== idTokenClaims.fiscalNumber) {
-      deps.logger.trackEvent({
-        name: "session-manager.oidc.callback.saml-verification.error",
-        properties: {
-          eventData: JSON.stringify({
-            claimsFiscalCode: assertion.claims.fiscalCode,
-          }),
-          message:
-            "Fiscal code mismatch between id token and identity assertions",
-        },
-      });
-      return err(
-        new ValidationError(
-          `Fiscal number mismatch between id token and ${assertion.type} identity assertion`,
-        ),
-      );
-    }
+    const validateIdentityAssertionResult = validateIdentityAssertion(
+      assertion,
+      idTokenClaims,
+      auxiliaryData,
+    );
 
-    if (assertion.assertionRef !== auxiliaryData.lollipopAssertionRef) {
+    if (validateIdentityAssertionResult.isErr()) {
       deps.logger.trackEvent({
         name: "session-manager.oidc.callback.saml-verification.error",
         properties: {
           eventData: JSON.stringify({
-            assertionAssertionRef: assertion.assertionRef,
-            lollipopAssertionRef: auxiliaryData.lollipopAssertionRef,
+            env: auxiliaryData.oidcConfigurationEnv,
+            state: callback.state,
+            nonce: auxiliaryData.nonce,
+            ipHash: toSha256(ipAddress),
+            idpEntityId: idTokenClaims.idpEntityId,
+            acr: idTokenClaims.acr,
+            failureReason: "saml_verification_failed",
           }),
-          message:
-            "AssertionRef mismatch between identity assertions and auxiliary data",
+          message: validateIdentityAssertionResult.error.message,
         },
       });
-      return err(
-        new ValidationError(
-          `Assertion reference mismatch between auxiliary data and ${assertion.type} identity assertion`,
-        ),
-      );
+
+      return err(validateIdentityAssertionResult.error);
     }
 
     /****************************/
@@ -328,19 +265,6 @@ export const makeHandleOidcCallbackUseCase =
     });
     if (validateProfileLocksResult.isErr()) {
       const error = validateProfileLocksResult.error;
-      deps.logger.trackEvent({
-        name: "session-manager.oidc.callback.validate-profile-locks.error",
-        properties: {
-          eventData: JSON.stringify({
-            fiscalCode: idTokenClaims.fiscalNumber,
-            checks:
-              idTokenClaims.acr === "https://www.spid.gov.it/SpidL3"
-                ? ["technical"]
-                : ["user-set", "technical"],
-          }),
-          message: validateProfileLocksResult.error.message,
-        },
-      });
       switch (error.kind) {
         case "ForbiddenError":
           switch (error.tag) {
@@ -410,21 +334,6 @@ export const makeHandleOidcCallbackUseCase =
       oidcEnvironment: auxiliaryData.oidcConfigurationEnv,
     });
     if (activateResult.isErr()) {
-      deps.logger.trackEvent({
-        name: "session-manager.oidc.callback.validate-profile-locks.error",
-        properties: {
-          eventData: JSON.stringify({
-            assertion: {
-              assertionRef: assertion.assertionRef,
-              rawAssertion: assertion.rawAssertion,
-              type: assertion.type,
-            },
-            oidcEnvironment: auxiliaryData.oidcConfigurationEnv,
-          }),
-          message: activateResult.error.message,
-        },
-      });
-
       return err(activateResult.error);
     }
 
@@ -452,6 +361,65 @@ const parseErrorCode = (
   return parsedErrorCode
     ? (String(parsedErrorCode) as NonEmptyString)
     : undefined;
+};
+
+const fetchIdentityAssertion = async (
+  identityAssertionFetcherPort: IdentityAssertionFetcherPort,
+  auxiliaryData: LoginAuxiliaryData,
+  accessToken: NonEmptyString,
+): Promise<Result<IdentityAssertion, ValidationError | GenericError>> => {
+  const assertionResult = await identityAssertionFetcherPort.getAssertion(
+    auxiliaryData.oidcConfigurationEnv,
+    accessToken,
+  );
+  if (assertionResult.isErr()) {
+    const error = assertionResult.error;
+    switch (error.kind) {
+      case "ValidationError":
+        return err(new GenericError(error.message));
+      case "GenericError":
+        return err(error);
+      default: {
+        return err(new GenericError("Unhandled error"));
+      }
+    }
+  }
+
+  return ok(assertionResult.value);
+};
+
+const validateIdentityAssertion = (
+  assertion: IdentityAssertion,
+  idTokenClaims: OidcClaims,
+  auxiliaryData: LoginAuxiliaryData,
+): Result<true, ValidationError> => {
+  if (assertion.claims.fiscalCode !== idTokenClaims.fiscalNumber) {
+    return err(
+      new ValidationError(
+        `Fiscal number mismatch between id token and ${assertion.type} identity assertion`,
+      ),
+    );
+  }
+
+  if (assertion.assertionRef !== auxiliaryData.lollipopAssertionRef) {
+    return err(
+      new ValidationError(
+        `Assertion reference mismatch between auxiliary data and ${assertion.type} identity assertion`,
+      ),
+    );
+  }
+
+  if (
+    !isSpidLevelGreaterOrEqual(idTokenClaims.acr, auxiliaryData.minAuthLevel)
+  ) {
+    return err(
+      new ValidationError(
+        `Insufficient SPID level: required ${auxiliaryData.minAuthLevel}, received ${idTokenClaims.acr.replace("https://www.spid.gov.it/", "")}`,
+      ),
+    );
+  }
+
+  return ok(true);
 };
 
 const SPID_LEVEL_ORDER: Record<SpidLevel, number> = {

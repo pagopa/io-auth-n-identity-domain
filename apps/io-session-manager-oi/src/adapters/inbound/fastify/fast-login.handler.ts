@@ -3,6 +3,7 @@ import {
   NonEmptyStringBrand,
   ProblemJson,
 } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import type { FastifyInstance } from "fastify";
@@ -51,6 +52,7 @@ export const fastLoginContract = defineRoute({
 export type FastLoginHandlerDeps = {
   middlewares: readonly [typeof extractIpMiddleware];
   useCase: FastLoginUseCase;
+  logger: Logger;
 };
 
 export const mountFastLoginHandler = (
@@ -59,13 +61,14 @@ export const mountFastLoginHandler = (
 ): void => {
   mountFastifyRoute(server, {
     contract: fastLoginContract,
+    logger: deps.logger,
     middlewares: deps.middlewares,
     inputMapper: (req, context) => ({
-        originalMethod: req.headers["x-pagopa-lollipop-original-method"],
-        originalUrl: req.headers["x-pagopa-lollipop-original-url"],
-        signatureInput: req.headers["signature-input"],
-        signature: req.headers["signature"],
-        clientIp: context.ipAddress,
+      originalMethod: req.headers["x-pagopa-lollipop-original-method"],
+      originalUrl: req.headers["x-pagopa-lollipop-original-url"],
+      signatureInput: req.headers["signature-input"],
+      signature: req.headers["signature"],
+      clientIp: context.ipAddress,
     }),
     useCase: deps.useCase,
   });

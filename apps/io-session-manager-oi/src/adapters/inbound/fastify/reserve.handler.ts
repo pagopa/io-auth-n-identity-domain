@@ -1,4 +1,5 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import { FastifyInstance } from "fastify";
@@ -44,9 +45,11 @@ const reserveContract = defineRoute({
 export const mountReserveHandler = (
   server: FastifyInstance,
   useCase: ReturnType<typeof makeReserveUseCase>,
+  logger: Logger,
 ): void => {
   mountFastifyRoute(server, {
     contract: reserveContract,
+    logger,
     inputMapper: (req) => ({
       lollipopHashAlgorithm: req.body.lollipop_hash_algo,
       lollipopPublicKey: req.body.lollipop_pub_key,
