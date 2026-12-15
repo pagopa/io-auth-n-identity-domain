@@ -61,6 +61,7 @@ import {
 } from "../../repositories/oidc-client";
 import * as OneIdConfig from "../../config/one-id";
 import { loadOidcSessionRollbackConfig } from "../../config/oidc-session-rollback";
+import { FeatureFlagEnum } from "../../utils/feature-flag";
 import { JwkPubKeyHashAlgorithmEnum } from "../../generated/lollipop-api/JwkPubKeyHashAlgorithm";
 import type * as client from "openid-client" with { "resolution-mode": "import" };
 import {
@@ -1299,7 +1300,48 @@ describe("OidcService#OIDCCallback", () => {
     mockGetSamlAssertion.mockReturnValueOnce(TE.right(aSAMLAssertionXML));
   };
 
-  test.each([false, true])("should call ACS after verification with rollback enabled=%s", async (enabled) => {
+  test.each([
+    {
+      scenario: "the flag is NONE despite a matching fiscal code",
+      featureFlag: FeatureFlagEnum.NONE,
+      allowedFiscalCodes: [anIdTokenClaims.fiscalNumber],
+      useWrapper: false,
+    },
+    {
+      scenario: "the flag is BETA and the allowlist is empty",
+      featureFlag: FeatureFlagEnum.BETA,
+      allowedFiscalCodes: [],
+      useWrapper: false,
+    },
+    {
+      scenario: "the flag is BETA and the fiscal code is not listed",
+      featureFlag: FeatureFlagEnum.BETA,
+      allowedFiscalCodes: ["AAABBB00A00A000A" as FiscalCode],
+      useWrapper: false,
+    },
+    {
+      scenario: "the flag is BETA and the fiscal code is listed",
+      featureFlag: FeatureFlagEnum.BETA,
+      allowedFiscalCodes: [anIdTokenClaims.fiscalNumber],
+      useWrapper: true,
+    },
+    {
+      scenario: "the flag is ALL despite an empty allowlist",
+      featureFlag: FeatureFlagEnum.ALL,
+      allowedFiscalCodes: [],
+      useWrapper: true,
+    },
+    {
+      scenario: "the flag is ALL despite a non-matching allowlist",
+      featureFlag: FeatureFlagEnum.ALL,
+      allowedFiscalCodes: ["AAABBB00A00A000A" as FiscalCode],
+      useWrapper: true,
+    },
+  ])("calls ACS after verification when $scenario", async ({
+    featureFlag,
+    allowedFiscalCodes,
+    useWrapper,
+  }) => {
     mockVerifiedOidcCallback();
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({ message: "ok" }),
@@ -1314,10 +1356,16 @@ describe("OidcService#OIDCCallback", () => {
 
     const result = await OIDCCallback({
       ...callbackDeps,
-      oidcSessionRollback: { ...oidcSessionRollback, enabled },
+      oidcSessionRollback: loadOidcSessionRollbackConfig({
+        IO_SESSION_MANAGER_INTERNAL_OI_API_BASE_URL:
+          oidcSessionRollback.baseUrl.href,
+        IO_SESSION_MANAGER_INTERNAL_OI_API_KEY: oidcSessionRollback.apiKey,
+        FF_SM_PT4_ROLLBACK: featureFlag,
+        SM_PT4_ALLOWED_FISCAL_CODES: allowedFiscalCodes.join(","),
+      }),
     })(aCallbackSuccessInput);
 
-    if (enabled) {
+    if (useWrapper) {
       expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
         new URL(
           `https://session-manager-internal.example.com/api/auth/v2/sessions/${anIdTokenClaims.fiscalNumber}/soft-delete`,
@@ -1418,7 +1466,10 @@ describe("OidcService#OIDCCallback", () => {
 
     const result = await OIDCCallback({
       ...callbackDeps,
-      oidcSessionRollback: { ...callbackDeps.oidcSessionRollback, enabled: true },
+      oidcSessionRollback: {
+        ...callbackDeps.oidcSessionRollback,
+        isUserEligibleForSessionRollback: () => true,
+      },
     })(aCallbackSuccessInput);
 
     expect(result.kind).toBe("IResponseErrorInternal");

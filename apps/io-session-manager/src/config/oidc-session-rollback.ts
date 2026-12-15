@@ -1,10 +1,22 @@
-import { NonEmptyString } from "@pagopa/ts-commons/lib/strings";
+import { CommaSeparatedListOf } from "@pagopa/ts-commons/lib/comma-separated-list";
+import { FiscalCode, NonEmptyString } from "@pagopa/ts-commons/lib/strings";
+import * as E from "fp-ts/Either";
+
+import {
+  FeatureFlag,
+  FeatureFlagEnum,
+  getIsUserEligibleForNewFeature,
+} from "../utils/feature-flag";
 
 export type OidcSessionRollbackConfig = {
-  readonly enabled: boolean;
   readonly baseUrl: URL;
   readonly apiKey: NonEmptyString;
+  readonly isUserEligibleForSessionRollback: (
+    fiscalCode: FiscalCode,
+  ) => boolean;
 };
+
+const AllowedFiscalCodes = CommaSeparatedListOf(FiscalCode);
 
 export const loadOidcSessionRollbackConfig = (
   env: NodeJS.ProcessEnv,
@@ -31,9 +43,32 @@ export const loadOidcSessionRollbackConfig = (
     throw new Error("IO_SESSION_MANAGER_INTERNAL_OI_API_KEY is required");
   }
 
-  const flag = env.FF_SM_PT4_ROLLBACK;
-  if (flag !== undefined && flag !== "true" && flag !== "false") {
-    throw new Error("FF_SM_PT4_ROLLBACK must be true or false");
+  const flag = FeatureFlag.decode(
+    env.FF_SM_PT4_ROLLBACK ?? FeatureFlagEnum.NONE,
+  );
+  if (E.isLeft(flag)) {
+    throw new Error("FF_SM_PT4_ROLLBACK must be ALL, BETA, or NONE");
   }
-  return { enabled: flag === "true", baseUrl, apiKey };
+  const maybeAllowedFiscalCodes = AllowedFiscalCodes.decode(
+    env.SM_PT4_ALLOWED_FISCAL_CODES ?? "",
+  );
+  if (E.isLeft(maybeAllowedFiscalCodes)) {
+    throw new Error(
+      "SM_PT4_ALLOWED_FISCAL_CODES must be a comma-separated list of fiscal codes",
+    );
+  }
+
+  const allowedFiscalCodes = new Set<FiscalCode>(maybeAllowedFiscalCodes.right);
+
+  const isUserEligibleForSessionRollback =
+    getIsUserEligibleForNewFeature<FiscalCode>(
+      (fiscalCode) => allowedFiscalCodes.has(fiscalCode),
+      flag.right,
+    );
+
+  return {
+    baseUrl,
+    apiKey,
+    isUserEligibleForSessionRollback,
+  };
 };

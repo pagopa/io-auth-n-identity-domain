@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { aFiscalCode } from "../../__mocks__/user.mocks";
 import { loadOidcSessionRollbackConfig } from "../oidc-session-rollback";
 
 const config = {
@@ -11,16 +12,42 @@ const config = {
 describe("loadOidcSessionRollbackConfig", () => {
   test.each([
     [undefined, false],
-    ["false", false],
-    ["true", true],
-  ])("parses flag %s as enabled=%s", (flag, enabled) => {
-    expect(
-      loadOidcSessionRollbackConfig({ ...config, FF_SM_PT4_ROLLBACK: flag }),
-    ).toEqual({
-      enabled,
+    ["NONE", false],
+    ["BETA", true],
+    ["ALL", true],
+  ])("with flag %s sets eligibility to %s for a listed user", (flag, eligible) => {
+    const result = loadOidcSessionRollbackConfig({
+      ...config,
+      FF_SM_PT4_ROLLBACK: flag,
+      SM_PT4_ALLOWED_FISCAL_CODES: aFiscalCode,
+    });
+
+    expect(result).toMatchObject({
       baseUrl: new URL(config.IO_SESSION_MANAGER_INTERNAL_OI_API_BASE_URL),
       apiKey: config.IO_SESSION_MANAGER_INTERNAL_OI_API_KEY,
     });
+    expect(result.isUserEligibleForSessionRollback(aFiscalCode)).toBe(eligible);
+  });
+
+  test.each([undefined, "", "   "])("BETA excludes users with an empty allowlist (%j)", (value) => {
+    const result = loadOidcSessionRollbackConfig({
+      ...config,
+      FF_SM_PT4_ROLLBACK: "BETA",
+      SM_PT4_ALLOWED_FISCAL_CODES: value,
+    });
+
+    expect(result.isUserEligibleForSessionRollback(aFiscalCode)).toBe(false);
+  });
+
+  test("BETA accepts a user listed in a comma-separated allowlist with whitespace and duplicates", () => {
+    const result = loadOidcSessionRollbackConfig({
+      ...config,
+      FF_SM_PT4_ROLLBACK: "BETA",
+      SM_PT4_ALLOWED_FISCAL_CODES:
+        `ISPXNB32R82Y766D, ${aFiscalCode}, ${aFiscalCode}`,
+    });
+
+    expect(result.isUserEligibleForSessionRollback(aFiscalCode)).toBe(true);
   });
 
   test.each([
@@ -33,11 +60,15 @@ describe("loadOidcSessionRollbackConfig", () => {
     ["IO_SESSION_MANAGER_INTERNAL_OI_API_KEY", undefined],
     ["IO_SESSION_MANAGER_INTERNAL_OI_API_KEY", " "],
     ["FF_SM_PT4_ROLLBACK", "yes"],
+    ["FF_SM_PT4_ROLLBACK", "CANARY"],
+    ["FF_SM_PT4_ROLLBACK", "true"],
+    ["FF_SM_PT4_ROLLBACK", "false"],
+    ["SM_PT4_ALLOWED_FISCAL_CODES", "invalid"],
   ])("rejects invalid %s (%s) without enabling rollback", (key, value) => {
     expect(() =>
       loadOidcSessionRollbackConfig({
         ...config,
-        FF_SM_PT4_ROLLBACK: "false",
+        FF_SM_PT4_ROLLBACK: "NONE",
         [key]: value,
       }),
     ).toThrow(key);
