@@ -8,7 +8,7 @@ import { softDeleteUserSession } from "../generated/io-session-manager-internal/
  * Soft deletes a user session on the legacy IO Session Manager Internal service.
  * This operation does not emit a logout event and is used during the rollout phase
  * to ensure that the user's session is invalidated on the legacy service.
- * 
+ *
  * @param fiscalCode The fiscal code of the user whose session is to be soft deleted.
  * @param sessionManagerInternalLegacyClient The client for interacting with the legacy IO Session Manager Internal service.
  * @returns A Result indicating the success or failure of the operation.
