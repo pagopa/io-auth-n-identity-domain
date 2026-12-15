@@ -148,5 +148,9 @@ locals {
       name  = "ONEID_UAT_ISSUER"
       value = "https://uat.oneid.pagopa.it"
     },
+    {
+      name  = "ONEID_UAT_ALLOWED_FISCAL_CODES"
+      value = var.allowed_uat_oi_fiscal_codes_secret_id
+    },
   ]
 }

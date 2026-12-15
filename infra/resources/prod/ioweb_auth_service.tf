@@ -22,6 +22,8 @@ module "ioweb_auth_service" {
   }
   key_vault = module.key_vaults.auth
 
+  allowed_uat_oi_fiscal_codes_secret_id = azurerm_key_vault_secret.allowed_uat_oi_fiscal_codes.versionless_id
+
   apim_name                = data.azurerm_api_management.itn_internal_apim.name
   apim_resource_group_name = data.azurerm_api_management.itn_internal_apim.resource_group_name
   apim_id                  = data.azurerm_api_management.itn_internal_apim.id
