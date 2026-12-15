@@ -1,12 +1,8 @@
-import type * as client from "openid-client" with { "resolution-mode": "import" };
-import type * as express from "express";
-import * as E from "fp-ts/Either";
-import * as AP from "fp-ts/lib/Apply";
-import * as TE from "fp-ts/TaskEither";
-import { pipe } from "fp-ts/lib/function";
-import { calculateJwkThumbprint } from "jose";
+import { sha256 } from "@pagopa/io-functions-commons/dist/src/utils/crypto";
+import { AssertionConsumerServiceT } from "@pagopa/io-spid-commons";
+import { safeXMLParseFromString } from "@pagopa/io-spid-commons/dist/utils/samlUtils";
 import { DateFromString } from "@pagopa/ts-commons/lib/dates";
-import { NonEmptyString } from "@pagopa/ts-commons/lib/strings";
+import { readableReportSimplified } from "@pagopa/ts-commons/lib/reporters";
 import {
   IResponseErrorInternal,
   IResponseErrorValidation,
@@ -16,6 +12,15 @@ import {
   ResponseErrorValidation,
   ResponseSuccessJson,
 } from "@pagopa/ts-commons/lib/responses";
+import { NonEmptyString } from "@pagopa/ts-commons/lib/strings";
+import { UrlFromString, ValidUrl } from "@pagopa/ts-commons/lib/url";
+import type * as express from "express";
+import * as E from "fp-ts/Either";
+import * as AP from "fp-ts/lib/Apply";
+import { pipe } from "fp-ts/lib/function";
+import * as TE from "fp-ts/TaskEither";
+import { calculateJwkThumbprint } from "jose";
+import type * as client from "openid-client" with { "resolution-mode": "import" };
 import {
   getOneIdEnvConfig,
   isFiscalCodeAllowed,
@@ -23,13 +28,21 @@ import {
   OidcEnvConfig,
   ONEID_HTTP_TIMEOUT_SECONDS,
 } from "../config/one-id";
-import { AssertionRef } from "../generated/lollipop-api/AssertionRef";
+import type { OidcSessionRollbackConfig } from "../config/oidc-session-rollback";
+import * as AuthenticationController from "../controllers/authentication";
+import { AcsDependencies } from "../controllers/authentication";
 import { OidcConfigurationEnv } from "../generated/backend/OidcConfigurationEnv";
+import { ReserveResponse } from "../generated/backend/ReserveResponse";
+import { SpidAuthLevelEnum } from "../generated/backend/SpidAuthLevel";
+import { SpidLevelEnum } from "../generated/backend/SpidLevel";
+import { AssertionRef } from "../generated/lollipop-api/AssertionRef";
 import { OneIdRepo, RedisRepo } from "../repositories";
+import { getIdpFriendlyName } from "../repositories/idp-friendly-names";
 import {
   exchangeAuthorizationCode,
   getOidcConfiguration,
 } from "../repositories/oidc-client";
+import { AdditionalLoginPropsT } from "../types/fast-login";
 import {
   CallbackSuccessInput,
   ExchangeCodeAPIResponse,
@@ -38,30 +51,19 @@ import {
   OidcUserClaims,
   ReserveInput,
 } from "../types/oidc";
-import { getAndDelete, save } from "./redis-auxiliary-data";
-import { getNewTokenAsync } from "./token";
-import { UrlFromString, ValidUrl } from "@pagopa/ts-commons/lib/url";
-import { AppInsightsDeps } from "../utils/appinsights";
-import { readableReportSimplified } from "@pagopa/ts-commons/lib/reporters";
-import { ReserveResponse } from "../generated/backend/ReserveResponse";
-import { AssertionConsumerServiceT } from "@pagopa/io-spid-commons";
-import * as AuthenticationController from "../controllers/authentication";
-import { AcsDependencies } from "../controllers/authentication";
-import { AdditionalLoginPropsT } from "../types/fast-login";
 import { SpidUser } from "../types/user";
+import { AppInsightsDeps } from "../utils/appinsights";
 import { WithExpressRequest } from "../utils/express";
-import { safeXMLParseFromString } from "@pagopa/io-spid-commons/dist/utils/samlUtils";
+import { log } from "../utils/logger";
+import { WithIP } from "../utils/network";
 import {
   getFiscalNumberFromPayload,
   getRequestIDFromResponse,
   isSpidLevelGreaterOrEqual,
   isWellFormedSAMLAssertion,
 } from "../utils/spid";
-import { getIdpFriendlyName } from "../repositories/idp-friendly-names";
-import { SpidAuthLevelEnum } from "../generated/backend/SpidAuthLevel";
-import { SpidLevelEnum } from "../generated/backend/SpidLevel";
-import { WithIP } from "../utils/network";
-import { sha256 } from "@pagopa/io-functions-commons/dist/src/utils/crypto";
+import { getAndDelete, save } from "./redis-auxiliary-data";
+import { getNewTokenAsync } from "./token";
 
 export type ReserveDeps = RedisRepo.RedisRepositoryDeps & AppInsightsDeps;
 
@@ -209,7 +211,10 @@ export type CallbackOutput = Awaited<
   ReturnType<AssertionConsumerServiceT<Record<string, unknown>>>
 >;
 
-export type CallbackDeps = AcsDependencies & OneIdRepo.OneIdAPIRepositoryDeps;
+export type CallbackDeps = AcsDependencies &
+  OneIdRepo.OneIdAPIRepositoryDeps & {
+    oidcSessionRollback: OidcSessionRollbackConfig;
+  };
 
 export type ResolvedOidcConfiguration = {
   envConfig: OidcEnvConfig;
@@ -611,12 +616,67 @@ export const OIDCCallback =
 
     // The validation cookie is not part of the OIDC callback flow, so the user
     // is marked as not eligible to make `acs` skip the cookie check.
-    return AuthenticationController.acs({
-      ...deps,
+    const { oidcSessionRollback, ...callbackDeps } = deps;
+    const acsDependencies: AcsDependencies = {
+      ...callbackDeps,
       isUserElegibleForValidationCookie: () => false,
       // Return an already built SPID-user payload.
       validateSpidUser: (_rawValue: unknown) => E.right(userPayload),
       getIdentityProvider: (issuer) =>
         getIdpFriendlyName(auxiliaryData.oidcConfigurationEnv, issuer),
-    })(userPayload, additionalProps);
+    };
+    const handleAcs = oidcSessionRollback.enabled
+      ? sessionManagerPt4RollbackAcsWrapper(oidcSessionRollback)(acsDependencies)
+      : AuthenticationController.acs(acsDependencies);
+    return handleAcs(userPayload, additionalProps);
+  };
+
+type SessionManagerPt4RollbackDeps = {
+  /** Full IO Session Manager Internal OI API base URL, including its base path. */
+  readonly baseUrl: URL;
+  readonly apiKey: NonEmptyString;
+};
+
+const SESSION_SOFT_DELETE_TIMEOUT_MS = 5_000;
+
+/** Use only with a verified OIDC user: the soft delete runs before ACS. */
+export const sessionManagerPt4RollbackAcsWrapper =
+  ({ baseUrl, apiKey }: SessionManagerPt4RollbackDeps) =>
+  (acsDependencies: AcsDependencies) =>
+  async (
+    userPayload: SpidUser,
+    additionalProps?: AdditionalLoginPropsT,
+  ): Promise<CallbackOutput> => {
+    const url = new URL(baseUrl);
+    url.pathname = `${url.pathname.replace(/\/+$/, "")}/sessions/${encodeURIComponent(userPayload.fiscalNumber)}/soft-delete`;
+    url.search = "";
+    url.hash = "";
+
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "x-functions-key": apiKey },
+        redirect: "error",
+        signal: AbortSignal.timeout(SESSION_SOFT_DELETE_TIMEOUT_MS),
+      });
+      await response.body?.cancel();
+      if (response.status !== 200) {
+        log.error(
+          "OIDC rollback: session soft delete returned HTTP %d",
+          response.status,
+        );
+        return ResponseErrorInternal("Session soft delete failed");
+      }
+    } catch (error) {
+      log.error(
+        "OIDC rollback: session soft delete request failed (%s)",
+        error instanceof Error ? error.name : "unknown error",
+      );
+      return ResponseErrorInternal("Session soft delete failed");
+    }
+
+    return AuthenticationController.acs(acsDependencies)(
+      userPayload,
+      additionalProps,
+    );
   };
