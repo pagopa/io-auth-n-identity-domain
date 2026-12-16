@@ -57,6 +57,14 @@ export const loadOidcSessionRollbackConfig = (
       "SM_PT4_ALLOWED_FISCAL_CODES must be a comma-separated list of fiscal codes",
     );
   }
+  if (
+    flag.right === FeatureFlagEnum.BETA &&
+    maybeAllowedFiscalCodes.right.length === 0
+  ) {
+    throw new Error(
+      "SM_PT4_ALLOWED_FISCAL_CODES must contain at least one fiscal code when FF_SM_PT4_ROLLBACK is BETA",
+    );
+  }
 
   const allowedFiscalCodes = new Set<FiscalCode>(maybeAllowedFiscalCodes.right);
 
