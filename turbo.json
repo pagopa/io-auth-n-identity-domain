@@ -1,7 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["**/env.example"],
-  "globalPassThroughEnv": ["OTEL_SERVICE_NAME"],
   "tasks": {
     "build": {
       "inputs": ["src/**/*.ts", "package.json", "tsconfig.json"],

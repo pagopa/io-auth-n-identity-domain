@@ -104,7 +104,7 @@ export const makeHandleOidcCallbackUseCase =
     );
 
     if (auxiliaryDataResult.isErr()) {
-      deps.logger.trackEvent({
+      deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.callback.auxiliary-data.error",
         properties: {
           eventData: JSON.stringify({
@@ -142,12 +142,11 @@ export const makeHandleOidcCallbackUseCase =
       expectedNonce: auxiliaryData.nonce,
     });
     if (exchangeResult.isErr()) {
-      deps.logger.trackEvent({
+      deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.callback.code-exchange.error",
         properties: {
           eventData: JSON.stringify({
             env: auxiliaryData.oidcConfigurationEnv,
-            code: callback.code,
             state: callback.state,
             nonce: auxiliaryData.nonce,
             failureReason: "code_exchange_failed",
@@ -206,7 +205,7 @@ export const makeHandleOidcCallbackUseCase =
       exchangeResult.value.accessToken,
     );
     if (assertionResult.isErr()) {
-      deps.logger.trackEvent({
+      deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.callback.saml-assertion.error",
         properties: {
           eventData: JSON.stringify({
@@ -233,7 +232,7 @@ export const makeHandleOidcCallbackUseCase =
     );
 
     if (validateIdentityAssertionResult.isErr()) {
-      deps.logger.trackEvent({
+      deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.callback.saml-verification.error",
         properties: {
           eventData: JSON.stringify({
@@ -337,7 +336,7 @@ export const makeHandleOidcCallbackUseCase =
       return err(activateResult.error);
     }
 
-    deps.logger.trackEvent({
+    deps.logger.trackUnsampledEvent({
       name: "session-manager.oidc.callback.verified.info",
       properties: {
         eventData: JSON.stringify({
