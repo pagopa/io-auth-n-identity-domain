@@ -72,7 +72,7 @@ export const makeReserveUseCase =
         inputData.oidcConfigurationEnv,
       );
     if (authorizationEndpointResult.isErr()) {
-      deps.logger.trackEvent({
+      deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.reserve.discovery.error",
         properties: {
           eventData: JSON.stringify({
@@ -117,7 +117,7 @@ export const makeReserveUseCase =
     );
 
     if (auxiliaryDataSaveResult.isErr()) {
-      deps.logger.trackEvent({
+      deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.reserve.auxiliary-data.error",
         properties: {
           eventData: JSON.stringify({
@@ -136,7 +136,7 @@ export const makeReserveUseCase =
       );
     }
 
-    deps.logger.trackEvent({
+    deps.logger.trackUnsampledEvent({
       name: "session-manager.oidc.reserve.success.info",
       properties: {
         eventData: JSON.stringify({
