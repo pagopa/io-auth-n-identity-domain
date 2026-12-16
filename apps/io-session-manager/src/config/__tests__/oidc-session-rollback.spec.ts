@@ -29,15 +29,20 @@ describe("loadOidcSessionRollbackConfig", () => {
     expect(result.isUserEligibleForSessionRollback(aFiscalCode)).toBe(eligible);
   });
 
-  test.each([undefined, "", "   "])("BETA excludes users with an empty allowlist (%j)", (value) => {
-    const result = loadOidcSessionRollbackConfig({
-      ...config,
-      FF_SM_PT4_ROLLBACK: "BETA",
-      SM_PT4_ALLOWED_FISCAL_CODES: value,
-    });
-
-    expect(result.isUserEligibleForSessionRollback(aFiscalCode)).toBe(false);
-  });
+  test.each([undefined, "", "   ", ", ,"])(
+    "BETA rejects a missing or empty allowlist (%j)",
+    (value) => {
+      expect(() =>
+        loadOidcSessionRollbackConfig({
+          ...config,
+          FF_SM_PT4_ROLLBACK: "BETA",
+          SM_PT4_ALLOWED_FISCAL_CODES: value,
+        }),
+      ).toThrow(
+        "SM_PT4_ALLOWED_FISCAL_CODES must contain at least one fiscal code when FF_SM_PT4_ROLLBACK is BETA",
+      );
+    },
+  );
 
   test("BETA accepts a user listed in a comma-separated allowlist with whitespace and duplicates", () => {
     const result = loadOidcSessionRollbackConfig({

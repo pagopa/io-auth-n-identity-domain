@@ -1308,12 +1308,6 @@ describe("OidcService#OIDCCallback", () => {
       useWrapper: false,
     },
     {
-      scenario: "the flag is BETA and the allowlist is empty",
-      featureFlag: FeatureFlagEnum.BETA,
-      allowedFiscalCodes: [],
-      useWrapper: false,
-    },
-    {
       scenario: "the flag is BETA and the fiscal code is not listed",
       featureFlag: FeatureFlagEnum.BETA,
       allowedFiscalCodes: ["AAABBB00A00A000A" as FiscalCode],

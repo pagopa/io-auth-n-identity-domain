@@ -80,8 +80,8 @@ wrapper:
 
 - `NONE` (default): call ACS directly for everyone.
 - `BETA`: use the wrapper only for verified fiscal codes in the comma-separated
-  `SM_PT4_ALLOWED_FISCAL_CODES` list. An empty list
-  means no users are eligible in this mode.
+  `SM_PT4_ALLOWED_FISCAL_CODES` list. Startup fails unless the list contains at
+  least one valid fiscal code.
 - `ALL`: use the wrapper for everyone, even if the list is empty or unset.
 
 Replace any existing `true` or `false` values with one of these modes.
