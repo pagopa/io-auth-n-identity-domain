@@ -11,12 +11,14 @@ import {
   IResponseErrorInternal,
   IResponseErrorValidation,
   IResponseSuccessJson,
+  ResponseErrorForbiddenNotAuthorized,
   ResponseErrorInternal,
   ResponseErrorValidation,
   ResponseSuccessJson,
 } from "@pagopa/ts-commons/lib/responses";
 import {
   getOneIdEnvConfig,
+  isFiscalCodeAllowed,
   LOGIN_AUXILIARY_DATA_TTL_SECONDS,
   OidcEnvConfig,
   ONEID_HTTP_TIMEOUT_SECONDS,
@@ -497,6 +499,44 @@ export const OIDCCallback =
     }
 
     const { accessToken: access_token, claims } = exchangeResult.right;
+
+    const isFiscalCodeAllowedResult = isFiscalCodeAllowed(
+      auxiliaryData.oidcConfigurationEnv,
+      claims.fiscalNumber,
+    );
+    if (E.isLeft(isFiscalCodeAllowedResult)) {
+      deps.appInsightsTelemetryClient?.trackEvent({
+        name: "session-manager.oidc.callback.whitelist.error",
+        properties: {
+          env: auxiliaryData.oidcConfigurationEnv,
+          state: input.state,
+          nonce: auxiliaryData.nonce,
+          ipHash: sha256(deps.clientIP),
+          failureReason: "missing_oidc_configuration",
+          idpEntityId: claims.idpEntityId,
+          acr: claims.acr,
+        },
+        tagOverrides: { samplingEnabled: "false" },
+      });
+      return ResponseErrorInternal("Missing OIDC configuration");
+    }
+    if (!isFiscalCodeAllowedResult.right) {
+      deps.appInsightsTelemetryClient?.trackEvent({
+        name: "session-manager.oidc.callback.whitelist.error",
+        properties: {
+          env: auxiliaryData.oidcConfigurationEnv,
+          state: input.state,
+          nonce: auxiliaryData.nonce,
+          ipHash: sha256(deps.clientIP),
+          failureReason: "cf_not_in_whitelist",
+          idpEntityId: claims.idpEntityId,
+          acr: claims.acr,
+        },
+        tagOverrides: { samplingEnabled: "false" },
+      });
+      return ResponseErrorForbiddenNotAuthorized;
+    }
+
     const getSAMLAssertionResult = await getSAMLAssertion(
       access_token,
       deps,
