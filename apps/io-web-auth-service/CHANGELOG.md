@@ -1,5 +1,11 @@
 # io-web-auth-service
 
+## 0.8.0
+
+### Minor Changes
+
+- b113b02: Added login UAT allow-list via key vault secret
+
 ## 0.7.0
 
 ### Minor Changes

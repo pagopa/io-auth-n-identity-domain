@@ -124,3 +124,8 @@ variable "action_group_id" {
   type        = string
   description = "The ID of the Action Group to invoke when an alert is triggered"
 }
+
+variable "allowed_uat_oi_fiscal_codes_secret_id" {
+  type        = string
+  description = "Versionless Key Vault secret ID for the shared allowed UAT OneIdentity fiscal codes"
+}
