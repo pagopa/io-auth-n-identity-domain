@@ -130,8 +130,8 @@ const activateUserSessionUseCase = vi
   ) as unknown as ActivateUserSessionUseCase;
 
 const sendEventMock = vi.fn<AuthEventPort["sendEvent"]>();
-const trackEvent = vi.fn();
-const logger = { ...noopLogger, trackEvent };
+const trackUnsampledEvent = vi.fn();
+const logger = { ...noopLogger, trackUnsampledEvent };
 
 const handleOidcCallbackDeps = {
   auxiliaryDataPort,
@@ -163,7 +163,7 @@ beforeEach(() => {
     .mockImplementation(() =>
       ResultAsync.fromSafePromise(Promise.resolve(undefined)),
     );
-  trackEvent.mockReset();
+  trackUnsampledEvent.mockReset();
 });
 
 afterEach(() => {
@@ -395,7 +395,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
       const [event] = sendEventMock.mock.calls[0];
       expect(event.ts.getTime()).toBeGreaterThanOrEqual(startedAt);
       expect(event.ts.getTime()).toBeLessThanOrEqual(Date.now());
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(trackUnsampledEvent).not.toHaveBeenCalled();
       expect(getAssertionMock).not.toHaveBeenCalled();
       expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
       expect(activateUserSessionUseCase).not.toHaveBeenCalled();
@@ -607,7 +607,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
         "Fiscal number mismatch between id token and SAML identity assertion",
       ),
     );
-    expect(trackEvent).toHaveBeenCalledExactlyOnceWith({
+    expect(trackUnsampledEvent).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.callback.saml-verification.error",
       properties: {
         eventData: JSON.stringify({
@@ -645,7 +645,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
         "Assertion reference mismatch between auxiliary data and SAML identity assertion",
       ),
     );
-    expect(trackEvent).toHaveBeenCalledExactlyOnceWith({
+    expect(trackUnsampledEvent).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.callback.saml-verification.error",
       properties: {
         eventData: JSON.stringify({
@@ -738,7 +738,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
     });
 
     expect(result._unsafeUnwrapErr()).toBe(fetchError);
-    expect(trackEvent).toHaveBeenCalledExactlyOnceWith({
+    expect(trackUnsampledEvent).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.callback.saml-assertion.error",
       properties: {
         eventData: JSON.stringify({
@@ -771,7 +771,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
     expect(result._unsafeUnwrapErr()).toEqual(
       new GenericError(fetchError.message),
     );
-    expect(trackEvent).toHaveBeenCalledExactlyOnceWith({
+    expect(trackUnsampledEvent).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.callback.saml-assertion.error",
       properties: {
         eventData: JSON.stringify({
