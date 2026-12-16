@@ -83,7 +83,9 @@ export const makeLockUserSessionUseCase =
     if (lockResult.isErr()) {
       return err(
         lockResult.error instanceof ConflictError
-          ? lockResult.error
+          ? new ConflictError(
+              "This unlock code has already been used. Use a different unlock code.",
+            )
           : new GenericError(
               `Failed to lock user session: ${lockResult.error.message}`,
             ),

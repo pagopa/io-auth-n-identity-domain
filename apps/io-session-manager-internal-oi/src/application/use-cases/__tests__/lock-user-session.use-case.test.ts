@@ -105,4 +105,17 @@ describe("makeLockUserSessionUseCase lock persistence", () => {
     expect(result._unsafeUnwrapErr()).toBeInstanceOf(GenericError);
     expect(sendLogoutEvent).not.toHaveBeenCalled();
   });
+
+  it("explains when a previously used unlock code conflicts with lock persistence", async () => {
+    lock.mockResolvedValueOnce(err(new ConflictError("row already exists")));
+
+    const result = await useCase({ fiscalCode, unlockCode });
+
+    expect(result._unsafeUnwrapErr()).toEqual(
+      new ConflictError(
+        "This unlock code has already been used. Use a different unlock code.",
+      ),
+    );
+    expect(sendLogoutEvent).not.toHaveBeenCalled();
+  });
 });
