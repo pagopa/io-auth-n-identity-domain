@@ -112,14 +112,14 @@ const oidcClientPort = {
   getAuthorizationEndpoint: getAuthorizationEndpointMock,
 } as unknown as OidcClientPort;
 
-const trackEventMock = vi.fn();
+const trackUnsampledEventMock = vi.fn();
 
 const reserveUseCase = makeReserveUseCase({
   auxiliaryDataPort: auxiliaryDataPort,
   lollipopPort: lollipopPort,
   oidcClientPort,
   oidcConfigPort,
-  logger: { ...noopLogger, trackEvent: trackEventMock },
+  logger: { ...noopLogger, trackUnsampledEvent: trackUnsampledEventMock },
 });
 
 beforeEach(() => {
@@ -196,7 +196,7 @@ describe("makeReserveUseCase", () => {
 
     expect(result.isErr()).toBe(true);
     expect(result._unsafeUnwrapErr()).toEqual(discoveryError);
-    expect(trackEventMock).toHaveBeenCalledExactlyOnceWith({
+    expect(trackUnsampledEventMock).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.reserve.discovery.error",
       properties: {
         eventData: JSON.stringify({
@@ -224,7 +224,7 @@ describe("makeReserveUseCase", () => {
 
     expect(result.isErr()).toBe(true);
     expect(result._unsafeUnwrapErr()).toEqual(validationError);
-    expect(trackEventMock).not.toHaveBeenCalled();
+    expect(trackUnsampledEventMock).not.toHaveBeenCalled();
     expect(reservePubKeyMock).not.toHaveBeenCalled();
     expect(saveMock).not.toHaveBeenCalled();
   });

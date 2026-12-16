@@ -33,9 +33,11 @@ describe("instrumentation", () => {
     await import("../instrumentation.js");
 
     expect(mocks.FastifyOtelInstrumentation).toHaveBeenCalledExactlyOnceWith({
+      instrumentHandler: false,
+      instrumentHooks: false,
       registerOnInitialization: true,
     });
-    expect(process.env.OTEL_SERVICE_NAME).toBe("io-session-manager-oi");
+    expect(process.env.OTEL_SERVICE_NAME).toBeUndefined();
     expect(
       mocks.SamplingExemptionsLogRecordProcessor,
     ).toHaveBeenCalledExactlyOnceWith();
