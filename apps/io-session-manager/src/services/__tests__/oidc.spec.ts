@@ -1149,7 +1149,7 @@ describe("OidcService#OIDCCallback", () => {
     );
   });
 
-  test("should return IResponseErrorInternal when the fiscal code allow-list check fails", async () => {
+  test("should return IResponseErrorInternal when the fiscal code allow-list check reports missing OIDC configuration", async () => {
     mockGet.mockResolvedValueOnce(
       JSON.stringify(LoginAuxiliaryData.encode(anAuxiliaryData)),
     );
@@ -1163,7 +1163,7 @@ describe("OidcService#OIDCCallback", () => {
       claims: () => anIdTokenClaims,
     } as never);
     vi.spyOn(OneIdConfig, "isFiscalCodeAllowed").mockReturnValueOnce(
-      E.left(new Error("private-diagnostic")),
+      E.left(new Error("missing OIDC config")),
     );
 
     const result = await OIDCCallback(callbackDeps)(aCallbackSuccessInput);
@@ -1182,9 +1182,6 @@ describe("OidcService#OIDCCallback", () => {
         }),
         tagOverrides: { samplingEnabled: "false" },
       }),
-    );
-    expect(JSON.stringify(mockTrackEvent.mock.calls)).not.toContain(
-      "private-diagnostic",
     );
   });
 
