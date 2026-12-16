@@ -76,7 +76,7 @@ export const loadOidcSessionRollbackConfig = (
 
   return {
     baseUrl,
-    apiKey,
+    apiKey: apiKey.trim() as NonEmptyString,
     isUserEligibleForSessionRollback,
   };
 };
