@@ -81,15 +81,16 @@ export const makeLockUserSessionUseCase =
       unlockCode,
     );
     if (lockResult.isErr()) {
-      return err(
+      const error =
         lockResult.error instanceof ConflictError
           ? new ConflictError(
               "This unlock code has already been used. Use a different unlock code.",
             )
           : new GenericError(
-              `Failed to lock user session: ${lockResult.error.message}`,
-            ),
-      );
+              `Failed to lock user session.`,
+            );
+      error.cause = lockResult.error;
+      return err(error);
     }
 
     const logoutEvent: LogoutEvent = {

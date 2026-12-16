@@ -98,24 +98,30 @@ describe("makeLockUserSessionUseCase lock persistence", () => {
   });
 
   it("does not publish logout when the lock write fails", async () => {
-    lock.mockResolvedValueOnce(err(new GenericError("write failed")));
+    const error = new GenericError("write failed");
+    lock.mockResolvedValueOnce(err(error));
 
     const result = await useCase({ fiscalCode, unlockCode });
+    const resultError = result._unsafeUnwrapErr();
 
-    expect(result._unsafeUnwrapErr()).toBeInstanceOf(GenericError);
+    expect(resultError).toBeInstanceOf(GenericError);
+    expect(resultError.message).toBe("Generic error: Failed to lock user session.");
+    expect(resultError.cause).toBe(error);
     expect(sendLogoutEvent).not.toHaveBeenCalled();
   });
 
   it("explains when a previously used unlock code conflicts with lock persistence", async () => {
-    lock.mockResolvedValueOnce(err(new ConflictError("row already exists")));
+    const error = new ConflictError("row already exists");
+    lock.mockResolvedValueOnce(err(error));
 
     const result = await useCase({ fiscalCode, unlockCode });
+    const resultError = result._unsafeUnwrapErr();
 
-    expect(result._unsafeUnwrapErr()).toEqual(
-      new ConflictError(
-        "This unlock code has already been used. Use a different unlock code.",
-      ),
+    expect(resultError).toBeInstanceOf(ConflictError);
+    expect(resultError.message).toBe(
+      "Conflict: This unlock code has already been used. Use a different unlock code.",
     );
+    expect(resultError.cause).toBe(error);
     expect(sendLogoutEvent).not.toHaveBeenCalled();
   });
 });
