@@ -64,8 +64,7 @@ locals {
 
   repo_secrets = [
     "SONAR_TOKEN",
-    "SLACK_WEBHOOK_URL",
-    "GH_TOKEN_DEPLOYMENT_APPROVAL"
+    "SLACK_WEBHOOK_URL"
   ]
 
   tags = {
