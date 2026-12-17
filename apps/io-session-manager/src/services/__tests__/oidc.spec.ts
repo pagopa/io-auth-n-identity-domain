@@ -1053,6 +1053,138 @@ describe("OidcService#OIDCCallback", () => {
     );
   });
 
+  test("should return IResponseErrorForbiddenNotAuthorized when the fiscal code is not allowed in UAT", async () => {
+    const notAllowedClaims = (
+      OidcUserClaims.decode({
+        ...anIdTokenPayload,
+        fiscalNumber: "TINIT-AAABBB00A00A000A",
+      }) as E.Right<OidcUserClaims>
+    ).right;
+    mockGet.mockResolvedValueOnce(
+      JSON.stringify(
+        LoginAuxiliaryData.encode({
+          ...anAuxiliaryData,
+          oidcConfigurationEnv: OidcConfigurationEnvEnum.UAT,
+        }),
+      ),
+    );
+    mockDel.mockResolvedValueOnce(1);
+    mockedGetOidcConfiguration.mockResolvedValueOnce(
+      anOidcConfiguration as never,
+    );
+    mockedExchangeAuthorizationCode.mockResolvedValueOnce({
+      access_token: "an-access-token",
+      id_token: anIdToken,
+      claims: () => notAllowedClaims,
+    } as never);
+
+    const result = await OIDCCallback(callbackDeps)(aCallbackSuccessInput);
+
+    expect(result.kind).toEqual("IResponseErrorForbiddenNotAuthorized");
+    expect(mockGetSamlAssertion).not.toHaveBeenCalled();
+    expect(mockedAcs).not.toHaveBeenCalled();
+    expect(mockTrackEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        name: "session-manager.oidc.callback.whitelist.error",
+        properties: expect.objectContaining({
+          env: OidcConfigurationEnvEnum.UAT,
+          state: aState,
+          nonce: anAuxiliaryData.nonce,
+          ipHash: sha256(callbackDeps.clientIP),
+          failureReason: "cf_not_in_whitelist",
+        }),
+        tagOverrides: { samplingEnabled: "false" },
+      }),
+    );
+    expect(JSON.stringify(mockTrackEvent.mock.calls)).not.toContain(
+      notAllowedClaims.fiscalNumber,
+    );
+  });
+
+  test("should continue the login flow when the fiscal code is allowed in UAT", async () => {
+    const allowedFiscalCode = "ISPXNB32R82Y766D" as FiscalCode;
+    const allowedPayload = {
+      ...anIdTokenPayload,
+      fiscalNumber: `TINIT-${allowedFiscalCode}`,
+    };
+    mockGet.mockResolvedValueOnce(
+      JSON.stringify(
+        LoginAuxiliaryData.encode({
+          ...anAuxiliaryData,
+          oidcConfigurationEnv: OidcConfigurationEnvEnum.UAT,
+        }),
+      ),
+    );
+    mockDel.mockResolvedValueOnce(1);
+    mockedGetOidcConfiguration.mockResolvedValueOnce(
+      anOidcConfiguration as never,
+    );
+    mockedExchangeAuthorizationCode.mockResolvedValueOnce({
+      access_token: "an-access-token",
+      id_token: jwt.sign(allowedPayload, "a-test-secret"),
+      claims: () => allowedPayload,
+    } as never);
+    mockGetSamlAssertion.mockReturnValueOnce(
+      TE.right(
+        getASAMLResponse(
+          allowedFiscalCode,
+          anAssertionRef as unknown as NonEmptyString,
+          allowedPayload.acr,
+        ),
+      ),
+    );
+    const anAcsResponse = ResponsePermanentRedirect({
+      href: "https://localhost/success",
+    });
+    mockedAcs.mockReturnValueOnce(vi.fn().mockResolvedValueOnce(anAcsResponse));
+
+    const result = await OIDCCallback(callbackDeps)(aCallbackSuccessInput);
+
+    expect(result).toEqual(anAcsResponse);
+    expect(mockGetSamlAssertion).toHaveBeenCalledOnce();
+    expect(mockTrackEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "session-manager.oidc.callback.whitelist.error",
+      }),
+    );
+  });
+
+  test("should return IResponseErrorInternal when the fiscal code allow-list check reports missing OIDC configuration", async () => {
+    mockGet.mockResolvedValueOnce(
+      JSON.stringify(LoginAuxiliaryData.encode(anAuxiliaryData)),
+    );
+    mockDel.mockResolvedValueOnce(1);
+    mockedGetOidcConfiguration.mockResolvedValueOnce(
+      anOidcConfiguration as never,
+    );
+    mockedExchangeAuthorizationCode.mockResolvedValueOnce({
+      access_token: "an-access-token",
+      id_token: anIdToken,
+      claims: () => anIdTokenClaims,
+    } as never);
+    vi.spyOn(OneIdConfig, "isFiscalCodeAllowed").mockReturnValueOnce(
+      E.left(new Error("missing OIDC config")),
+    );
+
+    const result = await OIDCCallback(callbackDeps)(aCallbackSuccessInput);
+
+    expect(result.kind).toEqual("IResponseErrorInternal");
+    expect(mockGetSamlAssertion).not.toHaveBeenCalled();
+    expect(mockedAcs).not.toHaveBeenCalled();
+    expect(mockTrackEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        name: "session-manager.oidc.callback.whitelist.error",
+        properties: expect.objectContaining({
+          state: aState,
+          nonce: anAuxiliaryData.nonce,
+          ipHash: sha256(callbackDeps.clientIP),
+          failureReason: "missing_oidc_configuration",
+        }),
+        tagOverrides: { samplingEnabled: "false" },
+      }),
+    );
+  });
+
   test("should call acs and return its response on a successful callback", async () => {
     mockGet.mockResolvedValueOnce(
       JSON.stringify(LoginAuxiliaryData.encode(anAuxiliaryData)),
