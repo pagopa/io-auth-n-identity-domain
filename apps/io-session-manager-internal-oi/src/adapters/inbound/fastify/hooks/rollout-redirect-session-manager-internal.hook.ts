@@ -30,7 +30,7 @@ const legacyRoutePaths: Set<string> = new Set<string>([
 export const registerLegacySessionManagerRedirectForRollout = (
   server: FastifyInstance,
   config: RolloutRedirectSessionManagerConfig,
-  sessionManagerInternalLegacyClient: Client
+  sessionManagerInternalLegacyClient: Client,
 ): void => {
   const whitelist = new Set(
     config.IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES,
@@ -57,8 +57,6 @@ export const registerLegacySessionManagerRedirectForRollout = (
     if (!fiscalCodeResult.success || whitelist.has(fiscalCodeResult.data)) {
       return;
     }
-
-    let statusCode: number;
 
     let response: Response | undefined;
     let data: unknown;

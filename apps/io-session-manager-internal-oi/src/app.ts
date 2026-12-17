@@ -53,6 +53,7 @@ import type { Config } from "./domain/value-objects/configs/index.js";
 import { makeRolloutGetSessionStateUseCase } from "./application/use-cases/rollout-get-session-state.use-case.js";
 import { createClient } from "./generated/io-session-manager-internal/client/client.gen.js";
 import { Client } from "./generated/io-session-manager-internal/client/index.js";
+import { makeRolloutGetSessionUseCase } from "./application/use-cases/rollout-get-session.use-case.js";
 
 const CLEANUP_TIMEOUT_MS = 2_000;
 
@@ -340,6 +341,11 @@ const createUseCases = (
     lockedProfilesPort: adapters.lockedProfilesAdapter,
   });
 
+  const rolloutGetSessionUseCase = makeRolloutGetSessionUseCase({
+    getSessionUseCase,
+    sessionManagerInternalLegacyClient,
+  });
+
   const rolloutGetSessionStateUseCase = makeRolloutGetSessionStateUseCase({
     getSessionStateUseCase,
     sessionManagerInternalLegacyClient,
@@ -364,6 +370,7 @@ const createUseCases = (
     technicalUnlockUserSessionUseCase,
     getSessionUseCase,
     getSessionStateUseCase,
+    rolloutGetSessionUseCase,
     rolloutGetUserLollipopActivationUseCase,
     rolloutGetSessionStateUseCase,
   };
@@ -435,7 +442,7 @@ const mountRoutes = ({
     authorize,
   );
 
-  mountGetSessionHandler(server, useCases.getSessionUseCase, authorize);
+  mountGetSessionHandler(server, useCases.rolloutGetSessionUseCase, authorize);
   mountGetSessionStateHandler(
     server,
     useCases.rolloutGetSessionStateUseCase,
