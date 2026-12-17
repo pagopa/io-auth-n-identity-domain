@@ -1,5 +1,11 @@
 # io-session-manager
 
+## 1.34.0
+
+### Minor Changes
+
+- b2f946d: Restrict OneIdentity UAT login to the fiscal codes listed in `ONEID_UAT_ALLOWED_FISCAL_CODES`
+
 ## 1.33.0
 
 ### Minor Changes
