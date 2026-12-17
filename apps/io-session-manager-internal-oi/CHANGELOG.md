@@ -1,5 +1,15 @@
 # io-session-manager-internal-oi
 
+## 0.8.0
+
+### Minor Changes
+
+- 4eb1a5d: Add a lock user session rollout use case that soft deletes the legacy session before locking the user on the current service, avoiding conflicts on the shared lock table.
+
+### Patch Changes
+
+- 637dba4: Fallback on sm-int-legacy for getSession if no active session is found on sm-int-oi
+
 ## 0.7.2
 
 ### Patch Changes
