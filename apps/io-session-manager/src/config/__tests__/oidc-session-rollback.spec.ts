@@ -18,7 +18,7 @@ describe("loadOidcSessionRollbackConfig", () => {
   ])("with flag %s sets eligibility to %s for a listed user", (flag, eligible) => {
     const result = loadOidcSessionRollbackConfig({
       ...config,
-      FF_SM_PT4_ROLLBACK: flag,
+      FF_SM_PT4_ROLLOUT: flag,
       SM_PT4_ALLOWED_FISCAL_CODES: aFiscalCode,
     });
 
@@ -35,11 +35,11 @@ describe("loadOidcSessionRollbackConfig", () => {
       expect(() =>
         loadOidcSessionRollbackConfig({
           ...config,
-          FF_SM_PT4_ROLLBACK: "BETA",
+          FF_SM_PT4_ROLLOUT: "BETA",
           SM_PT4_ALLOWED_FISCAL_CODES: value,
         }),
       ).toThrow(
-        "SM_PT4_ALLOWED_FISCAL_CODES must contain at least one fiscal code when FF_SM_PT4_ROLLBACK is BETA",
+        "SM_PT4_ALLOWED_FISCAL_CODES must contain at least one fiscal code when FF_SM_PT4_ROLLOUT is BETA",
       );
     },
   );
@@ -47,7 +47,7 @@ describe("loadOidcSessionRollbackConfig", () => {
   test("BETA accepts a user listed in a comma-separated allowlist with whitespace and duplicates", () => {
     const result = loadOidcSessionRollbackConfig({
       ...config,
-      FF_SM_PT4_ROLLBACK: "BETA",
+      FF_SM_PT4_ROLLOUT: "BETA",
       SM_PT4_ALLOWED_FISCAL_CODES:
         `ISPXNB32R82Y766D, ${aFiscalCode}, ${aFiscalCode}`,
     });
@@ -64,16 +64,16 @@ describe("loadOidcSessionRollbackConfig", () => {
     ],
     ["IO_SESSION_MANAGER_INTERNAL_OI_API_KEY", undefined],
     ["IO_SESSION_MANAGER_INTERNAL_OI_API_KEY", " "],
-    ["FF_SM_PT4_ROLLBACK", "yes"],
-    ["FF_SM_PT4_ROLLBACK", "CANARY"],
-    ["FF_SM_PT4_ROLLBACK", "true"],
-    ["FF_SM_PT4_ROLLBACK", "false"],
+    ["FF_SM_PT4_ROLLOUT", "yes"],
+    ["FF_SM_PT4_ROLLOUT", "CANARY"],
+    ["FF_SM_PT4_ROLLOUT", "true"],
+    ["FF_SM_PT4_ROLLOUT", "false"],
     ["SM_PT4_ALLOWED_FISCAL_CODES", "invalid"],
   ])("rejects invalid %s (%s) without enabling rollback", (key, value) => {
     expect(() =>
       loadOidcSessionRollbackConfig({
         ...config,
-        FF_SM_PT4_ROLLBACK: "NONE",
+        FF_SM_PT4_ROLLOUT: "NONE",
         [key]: value,
       }),
     ).toThrow(key);

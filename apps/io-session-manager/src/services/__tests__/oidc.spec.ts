@@ -1354,7 +1354,7 @@ describe("OidcService#OIDCCallback", () => {
         IO_SESSION_MANAGER_INTERNAL_OI_API_BASE_URL:
           oidcSessionRollback.baseUrl.href,
         IO_SESSION_MANAGER_INTERNAL_OI_API_KEY: oidcSessionRollback.apiKey,
-        FF_SM_PT4_ROLLBACK: featureFlag,
+        FF_SM_PT4_ROLLOUT: featureFlag,
         SM_PT4_ALLOWED_FISCAL_CODES: allowedFiscalCodes.join(","),
       }),
     })(aCallbackSuccessInput);

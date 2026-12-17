@@ -44,10 +44,10 @@ export const loadOidcSessionRollbackConfig = (
   }
 
   const flag = FeatureFlag.decode(
-    env.FF_SM_PT4_ROLLBACK ?? FeatureFlagEnum.NONE,
+    env.FF_SM_PT4_ROLLOUT ?? FeatureFlagEnum.NONE,
   );
   if (E.isLeft(flag)) {
-    throw new Error("FF_SM_PT4_ROLLBACK must be ALL, BETA, or NONE");
+    throw new Error("FF_SM_PT4_ROLLOUT must be ALL, BETA, or NONE");
   }
   const maybeAllowedFiscalCodes = AllowedFiscalCodes.decode(
     env.SM_PT4_ALLOWED_FISCAL_CODES ?? "",
@@ -62,7 +62,7 @@ export const loadOidcSessionRollbackConfig = (
     maybeAllowedFiscalCodes.right.length === 0
   ) {
     throw new Error(
-      "SM_PT4_ALLOWED_FISCAL_CODES must contain at least one fiscal code when FF_SM_PT4_ROLLBACK is BETA",
+      "SM_PT4_ALLOWED_FISCAL_CODES must contain at least one fiscal code when FF_SM_PT4_ROLLOUT is BETA",
     );
   }
 

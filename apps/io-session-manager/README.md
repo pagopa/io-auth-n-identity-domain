@@ -75,7 +75,7 @@ A Linux/macOS environment is required at the moment.
 
 ### OIDC rollback allowlist
 
-`FF_SM_PT4_ROLLBACK` controls when the legacy OIDC callback uses the rollback
+`FF_SM_PT4_ROLLOUT` controls when the legacy OIDC callback uses the rollback
 wrapper:
 
 - `NONE` (default): call ACS directly for everyone.
