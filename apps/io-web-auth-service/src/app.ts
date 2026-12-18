@@ -16,6 +16,7 @@ import { mountHealthCheckHandler } from "./adapters/inbound/fastify/health-check
 import { normalizeClientIpHook } from "./adapters/inbound/fastify/hooks/client-ip.hook.js";
 import { mountIntrospectHandler } from "./adapters/inbound/fastify/introspect.handler.js";
 import { mountLoginHandler } from "./adapters/inbound/fastify/login.handler.js";
+import { mountLogoutHandler } from "./adapters/inbound/fastify/logout.handler.js";
 import { extractIpMiddleware } from "./adapters/inbound/fastify/middlewares/extract-ip.middleware.js";
 import { AuxiliaryDataRedisAdapter } from "./adapters/outbound/auxiliary-data.adapter.js";
 import { InMemoryOidcConfigAdapter } from "./adapters/outbound/in-memory-oidc-config.adapter.js";
@@ -28,6 +29,7 @@ import {
 import { makeActivateUserSessionUseCase } from "./application/use-cases/activate-user-session.use-case.js";
 import { getHealthCheckUseCase } from "./application/use-cases/health-check.use-case.js";
 import { makeIntrospectionUseCase } from "./application/use-cases/introspection.use-case.js";
+import { makeLogoutUseCase } from "./application/use-cases/logout.use-case.js";
 import { makeHandleOidcCallbackUseCase } from "./application/use-cases/oidc-callback.use-case.js";
 import { makeStartLoginUseCase } from "./application/use-cases/start-login.use-case.js";
 import { type Config } from "./domain/value-objects/configs/index.js";
@@ -265,6 +267,15 @@ const mountRoutes = (
       logger.with({ component: "introspect" }),
     )(
       makeIntrospectionUseCase({
+        sessionBlacklistPort: adapters.sessionBlacklistAdapter,
+        sessionPort: adapters.sessionAdapter,
+      }),
+    ),
+  });
+
+  mountLogoutHandler(server, {
+    logoutUseCase: withErrorResultLogging(logger.with({ component: "logout" }))(
+      makeLogoutUseCase({
         sessionBlacklistPort: adapters.sessionBlacklistAdapter,
         sessionPort: adapters.sessionAdapter,
       }),
