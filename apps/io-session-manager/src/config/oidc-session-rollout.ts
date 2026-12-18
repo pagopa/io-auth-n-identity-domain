@@ -8,19 +8,17 @@ import {
   getIsUserEligibleForNewFeature,
 } from "../utils/feature-flag";
 
-export type OidcSessionRollbackConfig = {
+export type OidcSessionRolloutConfig = {
   readonly baseUrl: URL;
   readonly apiKey: NonEmptyString;
-  readonly isUserEligibleForSessionRollback: (
-    fiscalCode: FiscalCode,
-  ) => boolean;
+  readonly isUserEligibleForSessionRollout: (fiscalCode: FiscalCode) => boolean;
 };
 
 const AllowedFiscalCodes = CommaSeparatedListOf(FiscalCode);
 
-export const loadOidcSessionRollbackConfig = (
+export const loadOidcSessionRolloutConfig = (
   env: NodeJS.ProcessEnv,
-): OidcSessionRollbackConfig => {
+): OidcSessionRolloutConfig => {
   const rawUrl = env.IO_SESSION_MANAGER_INTERNAL_OI_API_BASE_URL;
   if (!rawUrl || !URL.canParse(rawUrl)) {
     throw new Error(
@@ -68,7 +66,7 @@ export const loadOidcSessionRollbackConfig = (
 
   const allowedFiscalCodes = new Set<FiscalCode>(maybeAllowedFiscalCodes.right);
 
-  const isUserEligibleForSessionRollback =
+  const isUserEligibleForSessionRollout =
     getIsUserEligibleForNewFeature<FiscalCode>(
       (fiscalCode) => allowedFiscalCodes.has(fiscalCode),
       flag.right,
@@ -77,6 +75,6 @@ export const loadOidcSessionRollbackConfig = (
   return {
     baseUrl,
     apiKey: apiKey.trim() as NonEmptyString,
-    isUserEligibleForSessionRollback,
+    isUserEligibleForSessionRollout,
   };
 };

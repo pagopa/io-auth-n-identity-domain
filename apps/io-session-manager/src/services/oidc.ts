@@ -21,7 +21,7 @@ import { pipe } from "fp-ts/lib/function";
 import * as TE from "fp-ts/TaskEither";
 import { calculateJwkThumbprint } from "jose";
 import type * as client from "openid-client" with { "resolution-mode": "import" };
-import type { OidcSessionRollbackConfig } from "../config/oidc-session-rollback";
+import type { OidcSessionRolloutConfig } from "../config/oidc-session-rollout";
 import {
   getOneIdEnvConfig,
   isFiscalCodeAllowed,
@@ -217,7 +217,7 @@ export type CallbackOutput = Awaited<
 
 export type CallbackDeps = AcsDependencies &
   OneIdRepo.OneIdAPIRepositoryDeps & {
-    oidcSessionRollback: OidcSessionRollbackConfig;
+    oidcSessionRollout: OidcSessionRolloutConfig;
   };
 
 export type ResolvedOidcConfiguration = {
@@ -620,7 +620,7 @@ export const OIDCCallback =
 
     // The validation cookie is not part of the OIDC callback flow, so the user
     // is marked as not eligible to make `acs` skip the cookie check.
-    const { oidcSessionRollback, ...callbackDeps } = deps;
+    const { oidcSessionRollout: oidcSessionRollout, ...callbackDeps } = deps;
     const acsDependencies: AcsDependencies = {
       ...callbackDeps,
       isUserElegibleForValidationCookie: () => false,
@@ -629,12 +629,10 @@ export const OIDCCallback =
       getIdentityProvider: (issuer) =>
         getIdpFriendlyName(auxiliaryData.oidcConfigurationEnv, issuer),
     };
-    const handleAcs = oidcSessionRollback.isUserEligibleForSessionRollback(
+    const handleAcs = oidcSessionRollout.isUserEligibleForSessionRollout(
       userPayload.fiscalNumber,
     )
-      ? sessionManagerPt4RollbackAcsWrapper(oidcSessionRollback)(
-          acsDependencies,
-        )
+      ? sessionManagerPt4RolloutAcsWrapper(oidcSessionRollout)(acsDependencies)
       : AuthenticationController.acs(acsDependencies);
     return handleAcs(userPayload, additionalProps);
   };
@@ -649,7 +647,7 @@ const SESSION_SOFT_DELETE_TIMEOUT_MS = 5_000;
 
 /** Use only with a verified OIDC user: the soft delete runs before ACS.
  * I duplicated a few checks from the main ACS flow to ensure safety: if there any problem with these checks, the soft delete will not proceed and then the original ACS function will handle them properly. */
-export const sessionManagerPt4RollbackAcsWrapper =
+export const sessionManagerPt4RolloutAcsWrapper =
   ({ baseUrl, apiKey }: SessionManagerPt4RollbackDeps) =>
   (acsDependencies: AcsDependencies) =>
   async (
@@ -670,6 +668,15 @@ export const sessionManagerPt4RollbackAcsWrapper =
           apiKey,
         })(userPayload);
         if (softDeleteResult) {
+          acsDependencies.appInsightsTelemetryClient?.trackEvent({
+            name: "session-manager.oidc.callback.rollout.error",
+            properties: {
+              spidFiscalNumberSha256: sha256(userPayload.fiscalNumber),
+              failureReason: softDeleteResult.detail,
+              idpEntityId: userPayload.issuer,
+            },
+            tagOverrides: { samplingEnabled: "false" },
+          });
           return softDeleteResult;
         }
       }
