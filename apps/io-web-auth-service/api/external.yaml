@@ -267,10 +267,6 @@ paths:
       responses:
         "204":
           description: The session token has been invalidated.
-          content:
-            application/json:
-              schema:
-                type: "null"
         "400":
           description: Bad request
           content:

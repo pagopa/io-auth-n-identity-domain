@@ -26,6 +26,26 @@ const routes: ReadonlyArray<AnyRouteContract> = [
   logoutContract,
 ];
 
+// The generator serializes every 2xx response as a JSON body and cannot render
+// `z.void()`. 204 entries are rewritten to a body-less entry, which the
+// generator emits as a response without content.
+const withBodylessNoContent = (route: AnyRouteContract): AnyRouteContract => {
+  const { 204: noContent, ...rest } = route.response as Record<
+    string,
+    { description?: string }
+  >;
+  if (noContent === undefined) {
+    return route;
+  }
+  return {
+    ...route,
+    response: {
+      ...rest,
+      204: { redirect: true, description: noContent.description },
+    },
+  } as unknown as AnyRouteContract;
+};
+
 const document = {
   ...buildOpenApiDocument({
     document: {
@@ -37,7 +57,7 @@ const document = {
       },
       servers: [{ url: "https://api-web.io.pagopa.it/ioweb/auth/v2" }],
     },
-    routes,
+    routes: routes.map(withBodylessNoContent),
   }),
   webhooks: undefined, // Route contracts declare no webhooks; keep the key absent so APIM import doesn't reject an empty object.
 };
