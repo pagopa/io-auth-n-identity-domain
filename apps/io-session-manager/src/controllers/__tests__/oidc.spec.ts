@@ -1,49 +1,49 @@
-import { describe, test, expect, vi, afterEach } from "vitest";
+import { ResponseErrorInternal } from "@pagopa/ts-commons/lib/responses";
+import { IPString, NonEmptyString } from "@pagopa/ts-commons/lib/strings";
 import { Request } from "express";
 import { pipe } from "fp-ts/lib/function";
 import * as TE from "fp-ts/TaskEither";
-import { IPString, NonEmptyString } from "@pagopa/ts-commons/lib/strings";
-import { ResponseErrorInternal } from "@pagopa/ts-commons/lib/responses";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
-import mockReq from "../../__mocks__/request.mocks";
+import { sha256 } from "@pagopa/io-functions-commons/dist/src/utils/crypto";
 import {
-  mockGet,
+  mockedAppinsightsTelemetryClient,
+  mockTrackEvent,
+} from "../../__mocks__/appinsights.mocks";
+import { mockPlatformInternalAPIService } from "../../__mocks__/platform-internal.mocks";
+import {
   mockDel,
+  mockGet,
   mockRedisClientSelector,
   mockSetEx,
 } from "../../__mocks__/redis.mocks";
-import { getOidcConfiguration } from "../../repositories/oidc-client";
+import { mockedFnAppAPIClient } from "../../__mocks__/repositories/fn-app-api-mocks";
+import { mockedLollipopApiClient } from "../../__mocks__/repositories/lollipop-api.mocks";
+import { mockQueueClient } from "../../__mocks__/repositories/queue-client.mocks";
+import { mockedTableClient } from "../../__mocks__/repositories/table-client-mocks";
+import mockReq from "../../__mocks__/request.mocks";
+import { mockServiceBusSender } from "../../__mocks__/service-bus-sender.mocks";
 import {
   mockOIDCCallback,
   mockOIDCCallbackInner,
 } from "../../__mocks__/services/oidc.mocks";
 import {
-  getClientErrorRedirectionUrl,
-  getClientProfileRedirectionUrl,
-} from "../../config/spid";
-import { callbackEndpoint, reserveEndpoint } from "../oidc";
-import { mockedFnAppAPIClient } from "../../__mocks__/repositories/fn-app-api-mocks";
-import { mockedTableClient } from "../../__mocks__/repositories/table-client-mocks";
-import { mockedLollipopApiClient } from "../../__mocks__/repositories/lollipop-api.mocks";
-import { mockQueueClient } from "../../__mocks__/repositories/queue-client.mocks";
-import { LOGIN_AGE_LIMIT, standardTokenDurationSecs } from "../../config/login";
-import {
   lvLongSessionDurationSecs,
   lvTokenDurationSecs,
 } from "../../config/fast-login";
+import { LOGIN_AGE_LIMIT, standardTokenDurationSecs } from "../../config/login";
+import { loadOidcSessionRolloutConfig } from "../../config/oidc-session-rollout";
 import {
-  mockedAppinsightsTelemetryClient,
-  mockTrackEvent,
-} from "../../__mocks__/appinsights.mocks";
+  getClientErrorRedirectionUrl,
+  getClientProfileRedirectionUrl,
+} from "../../config/spid";
 import { mockAuthSessionsTopicRepository } from "../../repositories/__mocks__/auth-session-topic-repository.mocks";
-import { mockServiceBusSender } from "../../__mocks__/service-bus-sender.mocks";
-import { mockPlatformInternalAPIService } from "../../__mocks__/platform-internal.mocks";
+import { getOidcConfiguration } from "../../repositories/oidc-client";
+import { OneIdAPIClient } from "../../repositories/one-id-api";
 import { PlatformInternalAPIClient } from "../../repositories/platform-internal-client";
 import { CallbackDeps } from "../../services/oidc";
-import { loadOidcSessionRollbackConfig } from "../../config/oidc-session-rollback";
-import { OneIdAPIClient } from "../../repositories/one-id-api";
-import { sha256 } from "@pagopa/io-functions-commons/dist/src/utils/crypto";
 import { WithIP } from "../../utils/network";
+import { callbackEndpoint, reserveEndpoint } from "../oidc";
 
 vi.mock("../../repositories/oidc-client", () => ({
   getOidcConfiguration: vi.fn(),
@@ -168,7 +168,7 @@ describe("OidcController#callbackEndpoint", () => {
     platformInternalAPIClient: {} as PlatformInternalAPIClient,
     platformInternalAPIService: mockPlatformInternalAPIService,
     oneIdAPIClient: {} as OneIdAPIClient,
-    oidcSessionRollback: loadOidcSessionRollbackConfig(process.env),
+    oidcSessionRollback: loadOidcSessionRolloutConfig(process.env),
     ageLimit: LOGIN_AGE_LIMIT,
     validateSpidUser: vi.fn(),
     getIdentityProvider: vi.fn(),

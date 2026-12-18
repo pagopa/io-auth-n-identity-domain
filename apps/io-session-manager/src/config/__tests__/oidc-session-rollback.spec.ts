@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { aFiscalCode } from "../../__mocks__/user.mocks";
-import { loadOidcSessionRollbackConfig } from "../oidc-session-rollback";
+import { loadOidcSessionRolloutConfig } from "../oidc-session-rollout";
 
 const config = {
   IO_SESSION_MANAGER_INTERNAL_OI_API_BASE_URL:
@@ -9,31 +9,36 @@ const config = {
   IO_SESSION_MANAGER_INTERNAL_OI_API_KEY: "test-api-key",
 };
 
-describe("loadOidcSessionRollbackConfig", () => {
+describe("loadOidcSessionRolloutConfig", () => {
   test.each([
     [undefined, false],
     ["NONE", false],
     ["BETA", true],
     ["ALL", true],
-  ])("with flag %s sets eligibility to %s for a listed user", (flag, eligible) => {
-    const result = loadOidcSessionRollbackConfig({
-      ...config,
-      FF_SM_PT4_ROLLOUT: flag,
-      SM_PT4_ALLOWED_FISCAL_CODES: aFiscalCode,
-    });
+  ])(
+    "with flag %s sets eligibility to %s for a listed user",
+    (flag, eligible) => {
+      const result = loadOidcSessionRolloutConfig({
+        ...config,
+        FF_SM_PT4_ROLLOUT: flag,
+        SM_PT4_ALLOWED_FISCAL_CODES: aFiscalCode,
+      });
 
-    expect(result).toMatchObject({
-      baseUrl: new URL(config.IO_SESSION_MANAGER_INTERNAL_OI_API_BASE_URL),
-      apiKey: config.IO_SESSION_MANAGER_INTERNAL_OI_API_KEY,
-    });
-    expect(result.isUserEligibleForSessionRollback(aFiscalCode)).toBe(eligible);
-  });
+      expect(result).toMatchObject({
+        baseUrl: new URL(config.IO_SESSION_MANAGER_INTERNAL_OI_API_BASE_URL),
+        apiKey: config.IO_SESSION_MANAGER_INTERNAL_OI_API_KEY,
+      });
+      expect(result.isUserEligibleForSessionRollout(aFiscalCode)).toBe(
+        eligible,
+      );
+    },
+  );
 
   test.each([undefined, "", "   ", ", ,"])(
     "BETA rejects a missing or empty allowlist (%j)",
     (value) => {
       expect(() =>
-        loadOidcSessionRollbackConfig({
+        loadOidcSessionRolloutConfig({
           ...config,
           FF_SM_PT4_ROLLOUT: "BETA",
           SM_PT4_ALLOWED_FISCAL_CODES: value,
@@ -45,14 +50,13 @@ describe("loadOidcSessionRollbackConfig", () => {
   );
 
   test("BETA accepts a user listed in a comma-separated allowlist with whitespace and duplicates", () => {
-    const result = loadOidcSessionRollbackConfig({
+    const result = loadOidcSessionRolloutConfig({
       ...config,
       FF_SM_PT4_ROLLOUT: "BETA",
-      SM_PT4_ALLOWED_FISCAL_CODES:
-        `ISPXNB32R82Y766D, ${aFiscalCode}, ${aFiscalCode}`,
+      SM_PT4_ALLOWED_FISCAL_CODES: `ISPXNB32R82Y766D, ${aFiscalCode}, ${aFiscalCode}`,
     });
 
-    expect(result.isUserEligibleForSessionRollback(aFiscalCode)).toBe(true);
+    expect(result.isUserEligibleForSessionRollout(aFiscalCode)).toBe(true);
   });
 
   test.each([
@@ -69,9 +73,9 @@ describe("loadOidcSessionRollbackConfig", () => {
     ["FF_SM_PT4_ROLLOUT", "true"],
     ["FF_SM_PT4_ROLLOUT", "false"],
     ["SM_PT4_ALLOWED_FISCAL_CODES", "invalid"],
-  ])("rejects invalid %s (%s) without enabling rollback", (key, value) => {
+  ])("rejects invalid %s (%s) without enabling rollout", (key, value) => {
     expect(() =>
-      loadOidcSessionRollbackConfig({
+      loadOidcSessionRolloutConfig({
         ...config,
         FF_SM_PT4_ROLLOUT: "NONE",
         [key]: value,
