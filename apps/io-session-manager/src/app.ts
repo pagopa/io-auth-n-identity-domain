@@ -107,7 +107,7 @@ export const newApp: (
 ) => Promise<AppWithRefresherTimer & RedisRepo.RedisRepositoryDeps> = async ({
   appInsightsClient,
 }) => {
-  const oidcSessionRollback = loadOidcSessionRolloutConfig(process.env);
+  const oidcSessionRollout = loadOidcSessionRolloutConfig(process.env);
 
   // Create the Session Storage service
   const REDIS_CLIENT_SELECTOR = await RedisRepo.RedisClientSelector(
@@ -211,7 +211,7 @@ export const newApp: (
     {
       ...acsDependencies,
       oneIdAPIClient: APIClients.oneIdAPIClient,
-      oidcSessionRollout: oidcSessionRollback,
+      oidcSessionRollout: oidcSessionRollout,
     },
     appInsightsClient,
   );

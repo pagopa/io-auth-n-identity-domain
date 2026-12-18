@@ -2,6 +2,7 @@ import { CommaSeparatedListOf } from "@pagopa/ts-commons/lib/comma-separated-lis
 import { FiscalCode, NonEmptyString } from "@pagopa/ts-commons/lib/strings";
 import * as E from "fp-ts/Either";
 
+import { withDefault } from "@pagopa/ts-commons/lib/types";
 import {
   FeatureFlag,
   FeatureFlagEnum,
@@ -41,8 +42,8 @@ export const loadOidcSessionRolloutConfig = (
     throw new Error("IO_SESSION_MANAGER_INTERNAL_OI_API_KEY is required");
   }
 
-  const flag = FeatureFlag.decode(
-    env.FF_SM_PT4_ROLLOUT ?? FeatureFlagEnum.NONE,
+  const flag = withDefault(FeatureFlag, FeatureFlagEnum.NONE).decode(
+    env.FF_SM_PT4_ROLLOUT,
   );
   if (E.isLeft(flag)) {
     throw new Error("FF_SM_PT4_ROLLOUT must be ALL, BETA, or NONE");

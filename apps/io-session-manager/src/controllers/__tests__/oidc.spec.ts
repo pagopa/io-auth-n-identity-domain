@@ -168,7 +168,7 @@ describe("OidcController#callbackEndpoint", () => {
     platformInternalAPIClient: {} as PlatformInternalAPIClient,
     platformInternalAPIService: mockPlatformInternalAPIService,
     oneIdAPIClient: {} as OneIdAPIClient,
-    oidcSessionRollback: loadOidcSessionRolloutConfig(process.env),
+    oidcSessionRollout: loadOidcSessionRolloutConfig(process.env),
     ageLimit: LOGIN_AGE_LIMIT,
     validateSpidUser: vi.fn(),
     getIdentityProvider: vi.fn(),

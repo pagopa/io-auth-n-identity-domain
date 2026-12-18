@@ -637,7 +637,7 @@ export const OIDCCallback =
     return handleAcs(userPayload, additionalProps);
   };
 
-type SessionManagerPt4RollbackDeps = {
+type SessionManagerPt4RolloutDeps = {
   /** Full IO Session Manager Internal OI API base URL, including its base path. */
   readonly baseUrl: URL;
   readonly apiKey: NonEmptyString;
@@ -648,7 +648,7 @@ const SESSION_SOFT_DELETE_TIMEOUT_MS = 5_000;
 /** Use only with a verified OIDC user: the soft delete runs before ACS.
  * I duplicated a few checks from the main ACS flow to ensure safety: if there any problem with these checks, the soft delete will not proceed and then the original ACS function will handle them properly. */
 export const sessionManagerPt4RolloutAcsWrapper =
-  ({ baseUrl, apiKey }: SessionManagerPt4RollbackDeps) =>
+  ({ baseUrl, apiKey }: SessionManagerPt4RolloutDeps) =>
   (acsDependencies: AcsDependencies) =>
   async (
     userPayload: SpidUser,
@@ -689,7 +689,7 @@ export const sessionManagerPt4RolloutAcsWrapper =
   };
 
 const softDeleteUserSessionOnNew =
-  ({ baseUrl, apiKey }: SessionManagerPt4RollbackDeps) =>
+  ({ baseUrl, apiKey }: SessionManagerPt4RolloutDeps) =>
   async (userPayload: SpidUser) => {
     const url = new URL(baseUrl);
     url.pathname = `${url.pathname.replace(/\/+$/, "")}/sessions/${encodeURIComponent(userPayload.fiscalNumber)}/soft-delete`;
@@ -706,14 +706,14 @@ const softDeleteUserSessionOnNew =
       await response.body?.cancel();
       if (response.status !== 200) {
         log.error(
-          "OIDC rollback: session soft delete returned HTTP %d",
+          "OIDC rollout: session soft delete returned HTTP %d",
           response.status,
         );
         return ResponseErrorInternal("Session soft delete failed");
       }
     } catch (error) {
       log.error(
-        "OIDC rollback: session soft delete request failed (%s)",
+        "OIDC rollout: session soft delete request failed (%s)",
         error instanceof Error ? error.name : "unknown error",
       );
       return ResponseErrorInternal("Session soft delete failed");
