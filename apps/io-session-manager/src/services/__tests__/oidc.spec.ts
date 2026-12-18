@@ -135,6 +135,14 @@ const anOidcConfiguration = {
 
 const aState = "a-state" as NonEmptyString;
 const aCode = "a-code" as NonEmptyString;
+const mockAcsRedirect = (location: string) => {
+  const url = UrlFromString.decode(location);
+  if (E.isLeft(url)) {
+    throw new Error(`Invalid ACS redirect fixture: ${location}`);
+  }
+  return ResponsePermanentRedirect(url.right);
+};
+
 const anAuxiliaryData: LoginAuxiliaryData = {
   clientId: "prod-client-id" as NonEmptyString,
   lollipopAssertionRef: anAssertionRef,
@@ -854,15 +862,22 @@ describe("OidcService#OIDCCallback", () => {
       vi.unstubAllGlobals();
     });
 
-    test("soft deletes the session before delegating to ACS", async () => {
-      const response = ResponsePermanentRedirect({
-        href: "https://localhost/success",
-      });
+    test.each([
+      { scenario: "currentUser is absent", currentUser: undefined },
+      {
+        scenario: "currentUser matches the verified user",
+        currentUser: sha256(user.fiscalNumber),
+      },
+    ])("soft deletes the session before delegating to ACS when $scenario", async ({
+      currentUser,
+    }) => {
+      const loginProps = { ...additionalProps, currentUser };
+      const response = mockAcsRedirect("https://localhost/success");
       const acs = vi.fn().mockResolvedValueOnce(response);
       mockedAcs.mockReturnValueOnce(acs);
       fetchMock.mockResolvedValueOnce(Response.json({ message: "ok" }));
 
-      expect(await wrappedAcs(user, additionalProps)).toBe(response);
+      expect(await wrappedAcs(user, loginProps)).toBe(response);
       expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
         new URL(`sessions/${user.fiscalNumber}/soft-delete`, baseUrl),
         {
@@ -873,10 +888,30 @@ describe("OidcService#OIDCCallback", () => {
         },
       );
       expect(mockedAcs).toHaveBeenCalledExactlyOnceWith(callbackDeps);
-      expect(acs).toHaveBeenCalledExactlyOnceWith(user, additionalProps);
+      expect(acs).toHaveBeenCalledExactlyOnceWith(user, loginProps);
       expect(fetchMock.mock.invocationCallOrder[0]).toBeLessThan(
         mockedAcs.mock.invocationCallOrder[0],
       );
+    });
+
+    test.each([
+      { scenario: "currentUser is malformed", currentUser: aState },
+      {
+        scenario: "currentUser belongs to a different user",
+        currentUser: sha256("AAABBB00A00A000A"),
+      },
+    ])("delegates to ACS without soft deleting when $scenario", async ({
+      currentUser,
+    }) => {
+      const loginProps = { ...additionalProps, currentUser };
+      const response = mockAcsRedirect("https://localhost/rejected");
+      const acs = vi.fn().mockResolvedValueOnce(response);
+      mockedAcs.mockReturnValueOnce(acs);
+
+      expect(await wrappedAcs(user, loginProps)).toBe(response);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockedAcs).toHaveBeenCalledExactlyOnceWith(callbackDeps);
+      expect(acs).toHaveBeenCalledExactlyOnceWith(user, loginProps);
     });
 
     test.each([204, 400, 403, 500])(
@@ -1232,9 +1267,7 @@ describe("OidcService#OIDCCallback", () => {
         ),
       ),
     );
-    const anAcsResponse = ResponsePermanentRedirect({
-      href: "https://localhost/success",
-    });
+    const anAcsResponse = mockAcsRedirect("https://localhost/success");
     mockedAcs.mockReturnValueOnce(vi.fn().mockResolvedValueOnce(anAcsResponse));
 
     const result = await OIDCCallback(callbackDeps)(aCallbackSuccessInput);
@@ -1342,9 +1375,7 @@ describe("OidcService#OIDCCallback", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const { oidcSessionRollback, ...acsCallbackDeps } = callbackDeps;
-    const anAcsResponse = ResponsePermanentRedirect({
-      href: "https://localhost/success",
-    });
+    const anAcsResponse = mockAcsRedirect("https://localhost/success");
     const mockAcsHandler = vi.fn().mockResolvedValueOnce(anAcsResponse);
     mockedAcs.mockReturnValueOnce(mockAcsHandler);
 

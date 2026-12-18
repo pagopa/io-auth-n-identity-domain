@@ -21,6 +21,7 @@ import { pipe } from "fp-ts/lib/function";
 import * as TE from "fp-ts/TaskEither";
 import { calculateJwkThumbprint } from "jose";
 import type * as client from "openid-client" with { "resolution-mode": "import" };
+import type { OidcSessionRollbackConfig } from "../config/oidc-session-rollback";
 import {
   getOneIdEnvConfig,
   isFiscalCodeAllowed,
@@ -28,9 +29,12 @@ import {
   OidcEnvConfig,
   ONEID_HTTP_TIMEOUT_SECONDS,
 } from "../config/one-id";
-import type { OidcSessionRollbackConfig } from "../config/oidc-session-rollback";
 import * as AuthenticationController from "../controllers/authentication";
-import { AcsDependencies } from "../controllers/authentication";
+import {
+  AcsDependencies,
+  isDifferentUserTryingToLogin,
+  validateCurrentUser,
+} from "../controllers/authentication";
 import { OidcConfigurationEnv } from "../generated/backend/OidcConfigurationEnv";
 import { ReserveResponse } from "../generated/backend/ReserveResponse";
 import { SpidAuthLevelEnum } from "../generated/backend/SpidAuthLevel";
@@ -628,7 +632,9 @@ export const OIDCCallback =
     const handleAcs = oidcSessionRollback.isUserEligibleForSessionRollback(
       userPayload.fiscalNumber,
     )
-      ? sessionManagerPt4RollbackAcsWrapper(oidcSessionRollback)(acsDependencies)
+      ? sessionManagerPt4RollbackAcsWrapper(oidcSessionRollback)(
+          acsDependencies,
+        )
       : AuthenticationController.acs(acsDependencies);
     return handleAcs(userPayload, additionalProps);
   };
@@ -641,7 +647,8 @@ type SessionManagerPt4RollbackDeps = {
 
 const SESSION_SOFT_DELETE_TIMEOUT_MS = 5_000;
 
-/** Use only with a verified OIDC user: the soft delete runs before ACS. */
+/** Use only with a verified OIDC user: the soft delete runs before ACS.
+ * I duplicated a few checks from the main ACS flow to ensure safety: if there any problem with these checks, the soft delete will not proceed and then the original ACS function will handle them properly. */
 export const sessionManagerPt4RollbackAcsWrapper =
   ({ baseUrl, apiKey }: SessionManagerPt4RollbackDeps) =>
   (acsDependencies: AcsDependencies) =>
@@ -649,6 +656,34 @@ export const sessionManagerPt4RollbackAcsWrapper =
     userPayload: SpidUser,
     additionalProps?: AdditionalLoginPropsT,
   ): Promise<CallbackOutput> => {
+    const currentUserValidationResult = validateCurrentUser(additionalProps);
+    if (E.isRight(currentUserValidationResult)) {
+      const currentUserFiscalCodeOption = currentUserValidationResult.right;
+      if (
+        !isDifferentUserTryingToLogin(
+          userPayload.fiscalNumber,
+          currentUserFiscalCodeOption,
+        )
+      ) {
+        const softDeleteResult = await softDeleteUserSessionOnNew({
+          baseUrl,
+          apiKey,
+        })(userPayload);
+        if (softDeleteResult) {
+          return softDeleteResult;
+        }
+      }
+    }
+
+    return AuthenticationController.acs(acsDependencies)(
+      userPayload,
+      additionalProps,
+    );
+  };
+
+const softDeleteUserSessionOnNew =
+  ({ baseUrl, apiKey }: SessionManagerPt4RollbackDeps) =>
+  async (userPayload: SpidUser) => {
     const url = new URL(baseUrl);
     url.pathname = `${url.pathname.replace(/\/+$/, "")}/sessions/${encodeURIComponent(userPayload.fiscalNumber)}/soft-delete`;
     url.search = "";
@@ -676,9 +711,4 @@ export const sessionManagerPt4RollbackAcsWrapper =
       );
       return ResponseErrorInternal("Session soft delete failed");
     }
-
-    return AuthenticationController.acs(acsDependencies)(
-      userPayload,
-      additionalProps,
-    );
   };
