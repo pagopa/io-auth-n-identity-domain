@@ -1,7 +1,8 @@
 import { err } from "neverthrow";
 
 import { Client as SessionManagerInternalLegacyClient } from "../../generated/io-session-manager-internal/client/index.js";
-import { softDeleteUserSessionOnLegacy } from "../../utils/soft-delete-user-session-on-legacy.js";
+import { softDeleteUserSession } from "../../generated/io-session-manager-internal/sdk.gen.js";
+import { invokeFiscalCodePathParamLegacyApi } from "../../utils/invoke-legacy-api.js";
 
 import { LogoutUserSessionUseCase } from "./logout-user-session.use-case.js";
 
@@ -29,7 +30,8 @@ export type LogoutUserSessionRolloutDeps = {
 export const makeLogoutUserSessionRolloutUseCase =
   (deps: LogoutUserSessionRolloutDeps): LogoutUserSessionUseCase =>
   async ({ fiscalCode }) => {
-    const legacyLogoutResult = await softDeleteUserSessionOnLegacy(
+    const legacyLogoutResult = await invokeFiscalCodePathParamLegacyApi(
+      softDeleteUserSession,
       fiscalCode,
       deps.sessionManagerInternalLegacyClient,
     );
