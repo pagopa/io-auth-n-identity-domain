@@ -1,7 +1,8 @@
 import { err } from "neverthrow";
 
 import type { Client as SessionManagerInternalLegacyClient } from "../../generated/io-session-manager-internal/client/index.js";
-import { softDeleteUserSessionOnLegacy } from "../../utils/soft-delete-user-session-on-legacy.js";
+import { softDeleteUserSession } from "../../generated/io-session-manager-internal/sdk.gen.js";
+import { invokeFiscalCodePathParamLegacyApi } from "../../utils/invoke-legacy-api.js";
 
 import type { LockUserSessionUseCase } from "./lock-user-session.use-case.js";
 
@@ -19,7 +20,8 @@ export type LockUserSessionRolloutDeps = {
 export const makeLockUserSessionRolloutUseCase =
   (deps: LockUserSessionRolloutDeps): LockUserSessionUseCase =>
   async ({ fiscalCode, unlockCode }) => {
-    const legacySoftDeleteResult = await softDeleteUserSessionOnLegacy(
+    const legacySoftDeleteResult = await invokeFiscalCodePathParamLegacyApi(
+      softDeleteUserSession,
       fiscalCode,
       deps.sessionManagerInternalLegacyClient,
     );
