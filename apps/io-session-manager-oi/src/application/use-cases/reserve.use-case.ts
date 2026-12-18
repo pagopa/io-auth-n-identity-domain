@@ -7,6 +7,7 @@ import {
   UseCase,
   ValidationError,
 } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import {
   JwkPublicKey,
   LollipopJwkHashingAlgorithm,
@@ -31,6 +32,7 @@ type ReserveDeps = {
   lollipopPort: LollipopPort;
   oidcClientPort: OidcClientPort;
   oidcConfigPort: OidcConfigPort;
+  logger: Logger;
 };
 
 type input = {
@@ -70,6 +72,16 @@ export const makeReserveUseCase =
         inputData.oidcConfigurationEnv,
       );
     if (authorizationEndpointResult.isErr()) {
+      deps.logger.trackUnsampledEvent({
+        name: "session-manager.oidc.reserve.discovery.error",
+        properties: {
+          eventData: JSON.stringify({
+            env: inputData.oidcConfigurationEnv,
+            failureReason: "discovery_failed",
+          }),
+          message: authorizationEndpointResult.error.message,
+        },
+      });
       return err(authorizationEndpointResult.error);
     }
 
@@ -105,12 +117,38 @@ export const makeReserveUseCase =
     );
 
     if (auxiliaryDataSaveResult.isErr()) {
+      deps.logger.trackUnsampledEvent({
+        name: "session-manager.oidc.reserve.auxiliary-data.error",
+        properties: {
+          eventData: JSON.stringify({
+            env: inputData.oidcConfigurationEnv,
+            state,
+            nonce,
+            failureReason: "auxiliary_data_save_failed",
+          }),
+          message: auxiliaryDataSaveResult.error.message,
+        },
+      });
       return err(
         new GenericError(
           `Could not save auxiliary data, caused by: ${auxiliaryDataSaveResult.error.message}`,
         ),
       );
     }
+
+    deps.logger.trackUnsampledEvent({
+      name: "session-manager.oidc.reserve.success.info",
+      properties: {
+        eventData: JSON.stringify({
+          env: inputData.oidcConfigurationEnv,
+          clientId: clientId,
+          state,
+          nonce,
+          minAuthLevel: inputData.minAuthLevel,
+          loginType: inputData.loginType,
+        }),
+      },
+    });
 
     return ok({
       acr_values: toFullyQualifiedSpidLevel(inputData.minAuthLevel),

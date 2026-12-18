@@ -4,6 +4,7 @@ import {
   NonEmptyString,
   ValidationError,
 } from "@pagopa/hexagonal-core";
+import { noopLogger } from "@pagopa/hexagonal-core/adapters/logger";
 import {
   JwkPublicKey,
   LollipopJwkHashingAlgorithm,
@@ -111,11 +112,14 @@ const oidcClientPort = {
   getAuthorizationEndpoint: getAuthorizationEndpointMock,
 } as unknown as OidcClientPort;
 
+const trackUnsampledEventMock = vi.fn();
+
 const reserveUseCase = makeReserveUseCase({
   auxiliaryDataPort: auxiliaryDataPort,
   lollipopPort: lollipopPort,
   oidcClientPort,
   oidcConfigPort,
+  logger: { ...noopLogger, trackUnsampledEvent: trackUnsampledEventMock },
 });
 
 beforeEach(() => {
@@ -192,6 +196,16 @@ describe("makeReserveUseCase", () => {
 
     expect(result.isErr()).toBe(true);
     expect(result._unsafeUnwrapErr()).toEqual(discoveryError);
+    expect(trackUnsampledEventMock).toHaveBeenCalledExactlyOnceWith({
+      name: "session-manager.oidc.reserve.discovery.error",
+      properties: {
+        eventData: JSON.stringify({
+          env: "PROD",
+          failureReason: "discovery_failed",
+        }),
+        message: discoveryError.message,
+      },
+    });
     expect(reservePubKeyMock).not.toHaveBeenCalled();
     expect(saveMock).not.toHaveBeenCalled();
   });
@@ -210,6 +224,7 @@ describe("makeReserveUseCase", () => {
 
     expect(result.isErr()).toBe(true);
     expect(result._unsafeUnwrapErr()).toEqual(validationError);
+    expect(trackUnsampledEventMock).not.toHaveBeenCalled();
     expect(reservePubKeyMock).not.toHaveBeenCalled();
     expect(saveMock).not.toHaveBeenCalled();
   });

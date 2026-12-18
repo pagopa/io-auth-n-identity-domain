@@ -1,4 +1,5 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import { FastifyInstance } from "fastify";
 
@@ -62,6 +63,7 @@ export type CallbackHandlerDeps = {
   handleOidcCallbackUseCase: ReturnType<typeof makeHandleOidcCallbackUseCase>;
   loginSuccessRedirectUrl: string;
   loginErrorRedirectUrl: string;
+  logger: Logger;
 };
 
 export const mountCallbackHandler = (
@@ -70,6 +72,7 @@ export const mountCallbackHandler = (
 ): void => {
   mountFastifyRoute(server, {
     contract: callbackContract,
+    logger: deps.logger,
     middlewares: deps.middlewares,
     inputMapper: (req, context): HandleOidcCallbackInput => {
       return {
