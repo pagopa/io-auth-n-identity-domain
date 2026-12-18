@@ -1,0 +1,24 @@
+name: OpEx Dashboards
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".opex/**"
+      - "apps/*/api/**/*.yaml"
+      - ".github/workflows/opex_dashboard.yaml"
+  push:
+    branches: [main]
+    paths:
+      - ".opex/**"
+      - "apps/*/api/**/*.yaml"
+      - ".github/workflows/opex_dashboard.yaml"
+
+jobs:
+  opex:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+    uses: pagopa/dx/.github/workflows/opex-dashboard-deploy.yaml@d2ad542b1eaa148b085191b7c7475eb90596967c # main
+    secrets: inherit

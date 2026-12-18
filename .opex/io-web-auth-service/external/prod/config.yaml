@@ -1,0 +1,21 @@
+oa3_spec: apps/io-web-auth-service/api/external.yaml
+name: opex_io_web_auth_service_external
+location: Italy North
+resource_group: dashboards
+resource_type: app-gateway
+data_source: /subscriptions/ec285037-c673-4f58-b594-d7c480da4e8b/resourceGroups/io-p-itn-common-rg-01/providers/Microsoft.Network/applicationGateways/io-p-itn-agw-01
+action_groups:
+  - /subscriptions/EC285037-C673-4F58-B594-D7C480DA4E8B/resourceGroups/io-p-itn-auth-common-rg-01/providers/microsoft.insights/actionGroups/io-p-itn-auth-error-ag-01
+timespan: 5m
+evaluation_frequency: 10
+evaluation_time_window: 30
+event_occurrences: 4
+
+terraform:
+  prefix: io
+  env_short: p
+  backend:
+    resource_group_name: terraform-state-rg
+    storage_account_name: iopitntfst001
+    container_name: terraform-state
+    key: opex.io-web-auth-service.external.tfstate
