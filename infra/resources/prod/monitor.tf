@@ -89,6 +89,46 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "service-bus-logout-ev
   tags = local.tags
 }
 
+resource "azurerm_monitor_scheduled_query_rules_alert_v2" "redis_dependency_failures" {
+  enabled                 = true
+  name                    = "[${upper(local.domain)}] Redis Dependency Failures"
+  resource_group_name     = data.azurerm_resource_group.main_resource_group.name
+  scopes                  = [data.azurerm_application_insights.application_insights.id]
+  description             = <<-EOT
+    Detected at least 15 Redis dependency failures in each of two consecutive
+    five-minute periods. Please see
+    https://pagopa.atlassian.net/wiki/spaces/IAEI/pages/3543138458/Fallimenti+Redis+DB+Sessioni
+  EOT
+  severity                = 1
+  auto_mitigation_enabled = true
+  location                = local.location
+
+  evaluation_frequency = "PT5M"
+  window_duration      = "PT5M"
+
+  criteria {
+    query                   = <<-QUERY
+      dependencies
+      | where type == "REDIS"
+      | where success == false
+      | where not(cloud_RoleName contains "staging")
+    QUERY
+    operator                = "GreaterThanOrEqual"
+    time_aggregation_method = "Count"
+    threshold               = 15
+    failing_periods {
+      minimum_failing_periods_to_trigger_alert = 2
+      number_of_evaluation_periods             = 2
+    }
+  }
+
+  action {
+    action_groups = [azurerm_monitor_action_group.error_action_group.id]
+  }
+
+  tags = local.tags
+}
+
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "sm_oidc_callback_error_alert" {
   enabled                 = true
   name                    = "[${upper(local.domain)}] Session Manager - Errors on OIDC callback"
