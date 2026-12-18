@@ -1,5 +1,11 @@
 # io-web-auth-service
 
+## 0.9.0
+
+### Minor Changes
+
+- 34b6227: Add `POST /logout` endpoint that verifies a session token and blacklists it for its remaining lifetime
+
 ## 0.8.0
 
 ### Minor Changes
