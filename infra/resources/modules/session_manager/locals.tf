@@ -306,6 +306,10 @@ locals {
       name  = "IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES"
       value = azurerm_key_vault_secret.sm_internal_ff_allowed_fiscal_codes.versionless_id
     },
+    {
+      name  = "FF_SM_PT4_ROLLOUT"
+      value = "BETA"
+    },
     #########################################
   ]
 }

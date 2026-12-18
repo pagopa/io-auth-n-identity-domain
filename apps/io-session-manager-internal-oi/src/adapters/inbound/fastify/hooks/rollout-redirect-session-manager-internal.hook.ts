@@ -1,9 +1,8 @@
-import { FiscalCodeSchema } from "@pagopa/hexagonal-core";
+import { FiscalCode, FiscalCodeSchema } from "@pagopa/hexagonal-core";
 import type { FastifyInstance } from "fastify";
 
 import type { RolloutRedirectSessionManagerConfig } from "../../../../domain/value-objects/configs/index.js";
 import { BASE_PATH } from "../../base-path.js";
-import { createClient } from "../../../../generated/io-session-manager-internal/client/client.gen.js";
 import {
   deleteUserSession,
   getSession,
@@ -29,13 +28,9 @@ const legacyRoutePaths: Set<string> = new Set<string>([
 
 export const registerLegacySessionManagerRedirectForRollout = (
   server: FastifyInstance,
-  config: RolloutRedirectSessionManagerConfig,
   sessionManagerInternalLegacyClient: Client,
+  isUserRedirectToLegacy: (fiscalCode: FiscalCode) => boolean,
 ): void => {
-  const whitelist = new Set(
-    config.IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES,
-  );
-
   server.addHook("preHandler", async (request, reply) => {
     const routePath = legacyRoutePaths.has(
       `${request.method} ${request.routeOptions.url}`,
@@ -54,7 +49,11 @@ export const registerLegacySessionManagerRedirectForRollout = (
     }
 
     const fiscalCodeResult = FiscalCodeSchema.safeParse(params.fiscalCode);
-    if (!fiscalCodeResult.success || whitelist.has(fiscalCodeResult.data)) {
+
+    if (
+      !fiscalCodeResult.success ||
+      !isUserRedirectToLegacy(fiscalCodeResult.data)
+    ) {
       return;
     }
 
