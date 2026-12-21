@@ -95,7 +95,7 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "redis_dependency_fail
   resource_group_name     = data.azurerm_resource_group.main_resource_group.name
   scopes                  = [data.azurerm_application_insights.application_insights.id]
   description             = <<-EOT
-    Detected at least 15 Redis dependency failures in each of two consecutive
+    Detected at least 200 Redis dependency failures in each of two consecutive
     five-minute periods. Please see
     https://pagopa.atlassian.net/wiki/spaces/IAEI/pages/3543138458/Fallimenti+Redis+DB+Sessioni
   EOT
@@ -115,7 +115,7 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "redis_dependency_fail
     QUERY
     operator                = "GreaterThanOrEqual"
     time_aggregation_method = "Count"
-    threshold               = 15
+    threshold               = 200
     failing_periods {
       minimum_failing_periods_to_trigger_alert = 2
       number_of_evaluation_periods             = 2
