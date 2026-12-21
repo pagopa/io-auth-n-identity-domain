@@ -11,6 +11,7 @@ const sharedEnvironment = {
   IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL:
     "http://localhost:7071/api/v1",
   IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "legacy-api-key",
+  FF_SM_PT4_ROLLOUT: "NONE",
   ALLOWED_API_KEYS: "test-key-one, test-key-two",
   HOST: "0.0.0.0",
   PORT: "8080",
