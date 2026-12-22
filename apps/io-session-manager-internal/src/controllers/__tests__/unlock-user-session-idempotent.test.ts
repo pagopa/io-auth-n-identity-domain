@@ -16,7 +16,7 @@ import { makeUnlockUserSessionIdempotentHandler } from "../unlock-user-session-i
 import { httpHandlerInputMocks } from "../__mocks__/handler.mock";
 import {
   BlockedUsersServiceMock,
-  mockUnlockUserSessionIdempotent,
+  mockUnlockUserSession,
 } from "../../__mocks__/services/blocked-users-service.mock";
 import { AuthSessionsTopicRepository } from "@pagopa/io-auth-n-identity-commons/repositories/auth-sessions-topic-repository";
 import { ServiceBusSender } from "@azure/service-bus";
@@ -60,8 +60,9 @@ describe("UnlockUserSessionIdempotent handler", () => {
       input: aValidRequest,
     })();
 
-    expect(mockUnlockUserSessionIdempotent).toHaveBeenCalledExactlyOnceWith(
+    expect(mockUnlockUserSession).toHaveBeenCalledExactlyOnceWith(
       aFiscalCode,
+      { idempotent: true },
     );
 
     expect(result).toEqual(E.right(H.successJson({ message: "ok" })));
@@ -80,16 +81,14 @@ describe("UnlockUserSessionIdempotent handler", () => {
       input: req,
     })();
 
-    expect(mockUnlockUserSessionIdempotent).toHaveBeenCalledTimes(0);
+    expect(mockUnlockUserSession).not.toHaveBeenCalled();
 
     expect(result).toMatchObject(E.right({ body: { status: 400 } }));
   });
 
   it("should fail if SessionService fails", async () => {
     const errorMessage = "An error";
-    mockUnlockUserSessionIdempotent.mockReturnValueOnce(
-      RTE.left(Error(errorMessage)),
-    );
+    mockUnlockUserSession.mockReturnValueOnce(RTE.left(Error(errorMessage)));
 
     const result = await makeUnlockUserSessionIdempotentHandler({
       ...dependenciesMock,

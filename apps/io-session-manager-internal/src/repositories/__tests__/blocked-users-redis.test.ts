@@ -63,7 +63,7 @@ describe("BlockedUsersRedisRepository#unsetBlockedUser", () => {
   });
 });
 
-describe("BlockedUsersRedisRepository#unsetBlockedUserIdempotent", () => {
+describe("BlockedUsersRedisRepository#unsetBlockedUser with idempotent option", () => {
   it.each([
     { scenario: "the user is unlocked", sremReply: 1 },
     { scenario: "the user was not locked", sremReply: 0 },
@@ -71,9 +71,9 @@ describe("BlockedUsersRedisRepository#unsetBlockedUserIdempotent", () => {
     mockSrem.mockImplementationOnce((_, __) => Promise.resolve(sremReply));
 
     const result =
-      await BlockedUsersRedisRepository.unsetBlockedUserIdempotent(aFiscalCode)(
-        deps,
-      )();
+      await BlockedUsersRedisRepository.unsetBlockedUser(aFiscalCode, {
+        idempotent: true,
+      })(deps)();
 
     expect(result).toEqual(E.right(true));
   });
@@ -83,9 +83,9 @@ describe("BlockedUsersRedisRepository#unsetBlockedUserIdempotent", () => {
     mockSrem.mockImplementationOnce((_, __) => Promise.reject(aError));
 
     const result =
-      await BlockedUsersRedisRepository.unsetBlockedUserIdempotent(aFiscalCode)(
-        deps,
-      )();
+      await BlockedUsersRedisRepository.unsetBlockedUser(aFiscalCode, {
+        idempotent: true,
+      })(deps)();
 
     expect(result).toEqual(E.left(aError));
   });

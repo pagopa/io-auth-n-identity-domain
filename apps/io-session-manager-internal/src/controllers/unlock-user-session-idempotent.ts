@@ -38,7 +38,7 @@ export const makeUnlockUserSessionIdempotentHandler: H.Handler<
       pipe(
         RTE.ask<Dependencies>(),
         RTE.chainW(({ blockedUsersService }) =>
-          blockedUsersService.unlockUserSessionIdempotent(fiscalCode),
+          blockedUsersService.unlockUserSession(fiscalCode, { idempotent: true }),
         ),
         RTE.mapLeft(errorToHttpError),
       ),

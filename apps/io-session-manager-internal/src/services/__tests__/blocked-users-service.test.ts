@@ -20,7 +20,6 @@ import {
   BlockedUsersRedisRepositoryMock,
   mockSetBlockedUser,
   mockUnsetBlockedUser,
-  mockUnsetBlockedUserIdempotent,
 } from "../../__mocks__/repositories/blocked-users-redis.mock";
 import { LollipopRepositoryMock } from "../../__mocks__/repositories/lollipop.mock";
 import {
@@ -157,33 +156,32 @@ describe("Blocked Users Service#unlockUserSession", () => {
   });
 });
 
-describe("Blocked Users Service#unlockUserSessionIdempotent", () => {
+describe("Blocked Users Service#unlockUserSession with idempotent option", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("should succeed with an valid user", async () => {
     const result =
-      await BlockedUsersService.unlockUserSessionIdempotent(aFiscalCode)(
-        deps,
-      )();
+      await BlockedUsersService.unlockUserSession(aFiscalCode, {
+        idempotent: true,
+      })(deps)();
 
-    expect(mockUnsetBlockedUserIdempotent).toHaveBeenCalledExactlyOnceWith(
+    expect(mockUnsetBlockedUser).toHaveBeenCalledExactlyOnceWith(
       aFiscalCode,
+      { idempotent: true },
     );
     expect(result).toEqual(E.right(true));
   });
 
   it("should fail if an error occurred removing the user from the blocked user list", async () => {
     const customError = Error("custom error");
-    mockUnsetBlockedUserIdempotent.mockReturnValueOnce(() =>
-      TE.left(customError),
-    );
+    mockUnsetBlockedUser.mockReturnValueOnce(() => TE.left(customError));
 
     const result =
-      await BlockedUsersService.unlockUserSessionIdempotent(aFiscalCode)(
-        deps,
-      )();
+      await BlockedUsersService.unlockUserSession(aFiscalCode, {
+        idempotent: true,
+      })(deps)();
 
     expect(result).toEqual(E.left(customError));
   });
