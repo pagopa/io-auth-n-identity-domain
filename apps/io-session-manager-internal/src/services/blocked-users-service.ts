@@ -113,5 +113,33 @@ const unlockUserSession: (
       TE.map((_) => true),
     );
 
+/**
+ * Unlocks a user session in an idempotent manner.
+ * This function performs the same operation as `unlockUserSession`, but in an idempotent manner.
+ * This means that calling this function multiple times with the same fiscal code will have the same effect as calling it once.
+ *
+ * @param fiscalCode The fiscal code of the user whose session should be unlocked.
+ * @returns A ReaderTaskEither that resolves to true if the operation succeeds, or an Error if it fails.
+ */
+const unlockUserSessionIdempotent: (
+  fiscalCode: FiscalCode,
+) => RTE.ReaderTaskEither<BlockedUsersServiceDeps, Error, true> =
+  (fiscalCode) => (deps) =>
+    pipe(
+      {
+        fastClient: deps.fastRedisClientTask,
+        safeClient: deps.safeRedisClientTask,
+      },
+      AP.sequenceS(TE.ApplySeq),
+      TE.chain(
+        deps.blockedUserRedisRepository.unsetBlockedUserIdempotent(fiscalCode),
+      ),
+      TE.map((_) => true),
+    );
+
 export type BlockedUsersService = typeof BlockedUsersService;
-export const BlockedUsersService = { lockUserSession, unlockUserSession };
+export const BlockedUsersService = {
+  lockUserSession,
+  unlockUserSession,
+  unlockUserSessionIdempotent,
+};
