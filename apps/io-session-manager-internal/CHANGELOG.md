@@ -1,5 +1,11 @@
 # io-session-manager-internal
 
+## 0.19.0
+
+### Minor Changes
+
+- 4e1a956: Add the idempotent DELETE `/sessions/{fiscalCode}/lock-idempotent` endpoint to remove a user session lock.
+
 ## 0.18.2
 
 ### Patch Changes
