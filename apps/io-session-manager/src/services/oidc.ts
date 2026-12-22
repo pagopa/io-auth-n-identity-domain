@@ -632,7 +632,10 @@ export const OIDCCallback =
     const handleAcs = oidcSessionRollout.isUserEligibleForSessionRollout(
       userPayload.fiscalNumber,
     )
-      ? sessionManagerPt4RolloutAcsWrapper(oidcSessionRollout)(acsDependencies)
+      ? sessionManagerPt4RolloutAcsWrapper({
+          ...oidcSessionRollout,
+          oidcConfigurationEnv: auxiliaryData.oidcConfigurationEnv,
+        })(acsDependencies)
       : AuthenticationController.acs(acsDependencies);
     return handleAcs(userPayload, additionalProps);
   };
@@ -648,7 +651,13 @@ const SESSION_SOFT_DELETE_TIMEOUT_MS = 5_000;
 /** Use only with a verified OIDC user: the soft delete runs before ACS.
  * I duplicated a few checks from the main ACS flow to ensure safety: if there any problem with these checks, the soft delete will not proceed and then the original ACS function will handle them properly. */
 export const sessionManagerPt4RolloutAcsWrapper =
-  ({ baseUrl, apiKey }: SessionManagerPt4RolloutDeps) =>
+  ({
+    baseUrl,
+    apiKey,
+    oidcConfigurationEnv,
+  }: SessionManagerPt4RolloutDeps & {
+    oidcConfigurationEnv: OidcConfigurationEnv;
+  }) =>
   (acsDependencies: AcsDependencies) =>
   async (
     userPayload: SpidUser,
@@ -674,6 +683,7 @@ export const sessionManagerPt4RolloutAcsWrapper =
               spidFiscalNumberSha256: sha256(userPayload.fiscalNumber),
               failureReason: softDeleteResult.detail,
               idpEntityId: userPayload.issuer,
+              env: oidcConfigurationEnv,
             },
             tagOverrides: { samplingEnabled: "false" },
           });
