@@ -1,5 +1,11 @@
 # io-session-manager-internal-oi
 
+## 0.9.0
+
+### Minor Changes
+
+- aa64de4: Roll out technical user locks to both the legacy and current session-manager services.
+
 ## 0.8.0
 
 ### Minor Changes
