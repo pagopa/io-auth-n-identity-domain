@@ -20,6 +20,7 @@ import {
   BlockedUsersRedisRepositoryMock,
   mockSetBlockedUser,
   mockUnsetBlockedUser,
+  mockUnsetBlockedUserIdempotent,
 } from "../../__mocks__/repositories/blocked-users-redis.mock";
 import { LollipopRepositoryMock } from "../../__mocks__/repositories/lollipop.mock";
 import {
