@@ -5,18 +5,18 @@ import type { Client as SessionManagerInternalLegacyClient } from "../generated/
 import {
   lockUserSession,
   softDeleteUserSession,
-  unlockUserSession,
+  unlockUserSessionIdempotent,
 } from "../generated/io-session-manager-internal/index.js";
 
 export type FiscalCodePathParamLegacyOperation =
   | typeof softDeleteUserSession
   | typeof lockUserSession
-  | typeof unlockUserSession;
+  | typeof unlockUserSessionIdempotent;
 
 const apiReadableNameMap = new Map<FiscalCodePathParamLegacyOperation, string>([
   [softDeleteUserSession, "soft delete"],
   [lockUserSession, "lock"],
-  [unlockUserSession, "unlock"],
+  [unlockUserSessionIdempotent, "unlock"],
 ]);
 
 const apiSuccessStatus = new Set([200, 204]);
