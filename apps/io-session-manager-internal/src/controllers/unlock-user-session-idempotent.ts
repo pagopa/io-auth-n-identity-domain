@@ -1,3 +1,9 @@
+/**
+ * Handler for unlocking a user session in an idempotent way.
+ * This file is identical to the unlock-user-session except for the `blockedUsersService.unlockUserSession` call 
+ * which uses the idempotent option `{ idempotent: true }`.
+ * This was made to avoid meddling with the current unlock-user-session handler, thus making it easier to remove.
+ */
 import { httpAzureFunction } from "@pagopa/handler-kit-azure-func";
 import * as H from "@pagopa/handler-kit";
 
