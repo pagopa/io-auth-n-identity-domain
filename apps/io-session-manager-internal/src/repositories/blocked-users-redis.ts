@@ -18,7 +18,7 @@ const blockedUserSetKey = "BLOCKEDUSERS";
 // Public functions
 // -----------------------
 
-const unsetBlockedUser: (
+const unset: (
   fiscalCode: FiscalCode,
   options?: { idempotent?: boolean }
 ) => RTE.ReaderTaskEither<Dependencies, Error, boolean> =
@@ -36,6 +36,20 @@ const unsetBlockedUser: (
         ),
       ),
     );
+
+const unsetBlockedUser: (
+  fiscalCode: FiscalCode,
+) => RTE.ReaderTaskEither<Dependencies, Error, boolean> =
+  (fiscalCode) =>
+  ({ fastClient }) =>
+    unset(fiscalCode)({ fastClient });
+
+const unsetBlockedUserIdempotent: (
+  fiscalCode: FiscalCode,
+) => RTE.ReaderTaskEither<Dependencies, Error, boolean> =
+  (fiscalCode) =>
+  ({ fastClient }) =>
+    unset(fiscalCode, true)({ fastClient });
 
 const setBlockedUser: (
   fiscalCode: FiscalCode,
