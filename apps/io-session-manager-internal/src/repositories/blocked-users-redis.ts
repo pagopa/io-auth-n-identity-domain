@@ -18,23 +18,38 @@ const blockedUserSetKey = "BLOCKEDUSERS";
 // Public functions
 // -----------------------
 
-const unsetBlockedUser: (
+const unset: (
   fiscalCode: FiscalCode,
+  idempotent?: boolean,
 ) => RTE.ReaderTaskEither<Dependencies, Error, boolean> =
-  (fiscalCode) =>
+  (fiscalCode, idempotent = false) =>
   ({ fastClient }) =>
     pipe(
       TE.tryCatch(
         () => fastClient.sRem(blockedUserSetKey, fiscalCode),
         E.toError,
       ),
-      integerReplyAsync(1),
+      idempotent ? integerReplyAsync() : integerReplyAsync(1),
       falsyResponseToErrorAsync(
         new Error(
           "Unexpected response from redis client deleting blockedUserKey",
         ),
       ),
     );
+
+const unsetBlockedUser: (
+  fiscalCode: FiscalCode,
+) => RTE.ReaderTaskEither<Dependencies, Error, boolean> =
+  (fiscalCode) =>
+  ({ fastClient }) =>
+    unset(fiscalCode)({ fastClient });
+
+const unsetBlockedUserIdempotent: (
+  fiscalCode: FiscalCode,
+) => RTE.ReaderTaskEither<Dependencies, Error, boolean> =
+  (fiscalCode) =>
+  ({ fastClient }) =>
+    unset(fiscalCode, true)({ fastClient });
 
 const setBlockedUser: (
   fiscalCode: FiscalCode,
@@ -55,4 +70,8 @@ const setBlockedUser: (
 
 export type BlockedUserRedisDependencies = Dependencies;
 export type BlockedUsersRedisRepository = typeof BlockedUsersRedisRepository;
-export const BlockedUsersRedisRepository = { setBlockedUser, unsetBlockedUser };
+export const BlockedUsersRedisRepository = {
+  setBlockedUser,
+  unsetBlockedUser,
+  unsetBlockedUserIdempotent,
+};
