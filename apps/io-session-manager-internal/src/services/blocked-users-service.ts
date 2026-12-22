@@ -136,7 +136,7 @@ const unlockUserSessionIdempotent: (
       },
       AP.sequenceS(TE.ApplySeq),
       TE.chain(
-        deps.blockedUserRedisRepository.unsetBlockedUserIdempotent(fiscalCode),
+        deps.blockedUserRedisRepository.unsetBlockedUser(fiscalCode, options),
       ),
       TE.map((_) => true),
     );
