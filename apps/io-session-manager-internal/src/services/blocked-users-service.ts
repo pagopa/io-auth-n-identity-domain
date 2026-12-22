@@ -101,17 +101,24 @@ const emitLogoutEvent: (
 
 const unlockUserSession: (
   fiscalCode: FiscalCode,
+  options?: { idempotent?: boolean },
 ) => RTE.ReaderTaskEither<BlockedUsersServiceDeps, Error, true> =
-  (fiscalCode) => (deps) =>
+  (fiscalCode, options = { idempotent: false }) =>
+  (deps) =>
     pipe(
       {
         fastClient: deps.fastRedisClientTask,
         safeClient: deps.safeRedisClientTask,
       },
       AP.sequenceS(TE.ApplySeq),
-      TE.chain(deps.blockedUserRedisRepository.unsetBlockedUser(fiscalCode)),
+      TE.chain(
+        deps.blockedUserRedisRepository.unsetBlockedUser(fiscalCode, options),
+      ),
       TE.map((_) => true),
     );
 
 export type BlockedUsersService = typeof BlockedUsersService;
-export const BlockedUsersService = { lockUserSession, unlockUserSession };
+export const BlockedUsersService = {
+  lockUserSession,
+  unlockUserSession,
+};

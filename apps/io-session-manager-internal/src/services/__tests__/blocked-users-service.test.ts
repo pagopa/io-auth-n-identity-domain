@@ -155,3 +155,34 @@ describe("Blocked Users Service#unlockUserSession", () => {
     expect(result).toEqual(E.left(customError));
   });
 });
+
+describe("Blocked Users Service#unlockUserSession with idempotent option", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should succeed with an valid user", async () => {
+    const result =
+      await BlockedUsersService.unlockUserSession(aFiscalCode, {
+        idempotent: true,
+      })(deps)();
+
+    expect(mockUnsetBlockedUser).toHaveBeenCalledExactlyOnceWith(
+      aFiscalCode,
+      { idempotent: true },
+    );
+    expect(result).toEqual(E.right(true));
+  });
+
+  it("should fail if an error occurred removing the user from the blocked user list", async () => {
+    const customError = Error("custom error");
+    mockUnsetBlockedUser.mockReturnValueOnce(() => TE.left(customError));
+
+    const result =
+      await BlockedUsersService.unlockUserSession(aFiscalCode, {
+        idempotent: true,
+      })(deps)();
+
+    expect(result).toEqual(E.left(customError));
+  });
+});

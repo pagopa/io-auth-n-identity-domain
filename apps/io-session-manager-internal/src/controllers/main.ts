@@ -35,6 +35,7 @@ import { LockUserSessionFunction } from "./lock-user-session";
 import { RejectedLoginEventProcessorFunction } from "./rejected-login-event-processor";
 import { SoftDeleteUserSessionFunction } from "./soft-delete-user-session";
 import { UnlockUserSessionFunction } from "./unlock-user-session";
+import { UnlockUserSessionIdempotentFunction } from "./unlock-user-session-idempotent";
 
 const v1BasePath = "api/v1";
 const config = getConfigOrThrow();
@@ -233,6 +234,13 @@ app.http("UnlockUserSession", {
   handler: UnlockUserSessionFunction(blockedUserServiceDeps),
   methods: ["DELETE"],
   route: `${v1BasePath}/sessions/{fiscalCode}/lock`,
+});
+
+app.http("UnlockUserSessionIdempotent", {
+  authLevel: "function",
+  handler: UnlockUserSessionIdempotentFunction(blockedUserServiceDeps),
+  methods: ["DELETE"],
+  route: `${v1BasePath}/sessions/{fiscalCode}/lock-idempotent`,
 });
 
 app.serviceBusTopic("RejectedLoginEventProcessor", {

@@ -62,3 +62,31 @@ describe("BlockedUsersRedisRepository#unsetBlockedUser", () => {
     );
   });
 });
+
+describe("BlockedUsersRedisRepository#unsetBlockedUser with idempotent option", () => {
+  it.each([
+    { scenario: "the user is unlocked", sremReply: 1 },
+    { scenario: "the user was not locked", sremReply: 0 },
+  ])("should return E.right(true) when $scenario", async ({ sremReply }) => {
+    mockSrem.mockImplementationOnce((_, __) => Promise.resolve(sremReply));
+
+    const result =
+      await BlockedUsersRedisRepository.unsetBlockedUser(aFiscalCode, {
+        idempotent: true,
+      })(deps)();
+
+    expect(result).toEqual(E.right(true));
+  });
+
+  it("should return E.left(Error) if redis fails", async () => {
+    const aError = new Error("any error");
+    mockSrem.mockImplementationOnce((_, __) => Promise.reject(aError));
+
+    const result =
+      await BlockedUsersRedisRepository.unsetBlockedUser(aFiscalCode, {
+        idempotent: true,
+      })(deps)();
+
+    expect(result).toEqual(E.left(aError));
+  });
+});
