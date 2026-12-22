@@ -46,15 +46,16 @@ import { makeLogoutUserSessionRolloutUseCase } from "./application/use-cases/log
 import { makeLogoutUserSessionUseCase } from "./application/use-cases/logout-user-session.use-case.js";
 import { makeReleaseUserSessionLockUseCase } from "./application/use-cases/release-user-session-lock.use-case.js";
 import { makeRolloutGetSessionStateUseCase } from "./application/use-cases/rollout-get-session-state.use-case.js";
+import { makeRolloutGetSessionUseCase } from "./application/use-cases/rollout-get-session.use-case.js";
 import { makeRolloutGetUserLollipopActivationUseCase } from "./application/use-cases/rollout-get-user-lollipop-activation.use-case.js";
 import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-event.js";
 import { makeSoftDeleteUserSessionUseCase } from "./application/use-cases/soft-delete-user-session.use-case.js";
+import { makeTechnicalLockUserSessionRolloutUseCase } from "./application/use-cases/technical-lock-user-session-rollout.use-case.js";
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
 import { createClient } from "./generated/io-session-manager-internal/client/client.gen.js";
 import { Client } from "./generated/io-session-manager-internal/client/index.js";
-import { makeRolloutGetSessionUseCase } from "./application/use-cases/rollout-get-session.use-case.js";
 
 const CLEANUP_TIMEOUT_MS = 2_000;
 
@@ -336,6 +337,13 @@ const createUseCases = (
     sendLogoutEventUseCase,
     invalidatePreviousUserStateUseCase,
   });
+
+  const technicalLockUserSessionRolloutUseCase =
+    makeTechnicalLockUserSessionRolloutUseCase({
+      technicalLockUserSessionUseCase,
+      sessionManagerInternalLegacyClient,
+    });
+
   const technicalUnlockUserSessionUseCase =
     makeTechnicalUnlockUserSessionUseCase(
       adapters.technicalLockedProfilesAdapter,
@@ -374,7 +382,7 @@ const createUseCases = (
     softDeleteUserSessionUseCase,
     lockUserSessionUseCase: lockUserSessionRolloutUseCase,
     releaseUserSessionLockUseCase,
-    technicalLockUserSessionUseCase,
+    technicalLockUserSessionUseCase: technicalLockUserSessionRolloutUseCase,
     technicalUnlockUserSessionUseCase,
     getSessionUseCase,
     getSessionStateUseCase,
