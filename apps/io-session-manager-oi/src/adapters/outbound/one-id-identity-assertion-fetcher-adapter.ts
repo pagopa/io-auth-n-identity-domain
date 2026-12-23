@@ -57,10 +57,11 @@ export class OneIdIdentityAssertionFetcherAdapter
     };
   }
   async healthcheck(): Promise<Result<void, GenericError>> {
-    const client = this.clientByEnv.PROD;
+    // TODO: Temporarily using UAT client for health check, should be reverted to PROD in the future
+    const client = this.clientByEnv.UAT;
     if (!client) {
       return err(
-        new GenericError('Missing OIDC configuration for environment "PROD"'),
+        new GenericError('Missing OIDC configuration for environment "UAT"'),
       );
     }
 
