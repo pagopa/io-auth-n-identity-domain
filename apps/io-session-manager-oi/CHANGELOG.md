@@ -1,5 +1,11 @@
 # io-session-manager-oi
 
+## 0.42.1
+
+### Patch Changes
+
+- e598163: Temporarily switch `OneIdIdentityAssertionFetcherAdapter` `healthcheck` method to check for `UAT` environment
+
 ## 0.42.0
 
 ### Minor Changes
