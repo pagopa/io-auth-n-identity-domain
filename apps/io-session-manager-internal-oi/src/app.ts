@@ -52,6 +52,7 @@ import { makeSendLogoutEventUseCase } from "./application/use-cases/send-logout-
 import { makeSoftDeleteUserSessionUseCase } from "./application/use-cases/soft-delete-user-session.use-case.js";
 import { makeTechnicalLockUserSessionRolloutUseCase } from "./application/use-cases/technical-lock-user-session-rollout.use-case.js";
 import { makeTechnicalLockUserSessionUseCase } from "./application/use-cases/technical-lock-user-session.use-case.js";
+import { makeTechnicalUnlockUserSessionRolloutUseCase } from "./application/use-cases/technical-unlock-user-session-rollout.use-case.js";
 import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/technical-unlock-user-session.use-case.js";
 import type { Config } from "./domain/value-objects/configs/index.js";
 import { createClient } from "./generated/io-session-manager-internal/client/client.gen.js";
@@ -349,6 +350,12 @@ const createUseCases = (
       adapters.technicalLockedProfilesAdapter,
     );
 
+  const technicalUnlockUserSessionRolloutUseCase =
+    makeTechnicalUnlockUserSessionRolloutUseCase({
+      technicalUnlockUserSessionUseCase,
+      sessionManagerInternalLegacyClient,
+    });
+
   const getSessionUseCase = makeGetSessionUseCase(
     adapters.sessionCosmosAdapter,
   );
@@ -383,7 +390,7 @@ const createUseCases = (
     lockUserSessionUseCase: lockUserSessionRolloutUseCase,
     releaseUserSessionLockUseCase,
     technicalLockUserSessionUseCase: technicalLockUserSessionRolloutUseCase,
-    technicalUnlockUserSessionUseCase,
+    technicalUnlockUserSessionUseCase: technicalUnlockUserSessionRolloutUseCase,
     getSessionUseCase,
     getSessionStateUseCase,
     rolloutGetSessionUseCase,

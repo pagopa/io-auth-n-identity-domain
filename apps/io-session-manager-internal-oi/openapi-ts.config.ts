@@ -42,7 +42,7 @@ const stringResolver = (ctx: {
 export default defineConfig([
   {
     input:
-      "https://raw.githubusercontent.com/pagopa/io-auth-n-identity-domain/76041b36449feba55cb05578eac1f1fc90a22217/apps/io-session-manager-internal/api/internal.yaml",
+      "https://raw.githubusercontent.com/pagopa/io-auth-n-identity-domain/afb8e9ac65df33ae1b5d5843a8baaadce74652f5/apps/io-session-manager-internal/api/internal.yaml",
     output: {
       path: "src/generated/io-session-manager-internal",
       module: {

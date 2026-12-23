@@ -5,7 +5,7 @@ import { createClient } from "../../generated/io-session-manager-internal/client
 import {
   lockUserSession,
   softDeleteUserSession,
-  unlockUserSession,
+  unlockUserSessionIdempotent,
 } from "../../generated/io-session-manager-internal/index.js";
 import {
   type FiscalCodePathParamLegacyOperation,
@@ -49,10 +49,10 @@ const operations: Array<{
     successStatus: 200,
   },
   {
-    operation: unlockUserSession,
+    operation: unlockUserSessionIdempotent,
     readableName: "unlock",
     method: "DELETE",
-    endpoint: `/sessions/${fiscalCode}/lock`,
+    endpoint: `/sessions/${fiscalCode}/lock-idempotent`,
     successStatus: 200,
   },
 ];
