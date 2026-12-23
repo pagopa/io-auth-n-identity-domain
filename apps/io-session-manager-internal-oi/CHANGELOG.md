@@ -1,5 +1,11 @@
 # io-session-manager-internal-oi
 
+## 0.10.0
+
+### Minor Changes
+
+- e598163: Roll out technical user unlocks to both the legacy and current session-manager services.
+
 ## 0.9.0
 
 ### Minor Changes
