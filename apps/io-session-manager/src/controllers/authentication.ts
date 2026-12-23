@@ -44,6 +44,7 @@ import * as O from "fp-ts/Option";
 import * as RT from "fp-ts/ReaderTask";
 import * as T from "fp-ts/Task";
 import * as TE from "fp-ts/TaskEither";
+import { AuthenticationController } from ".";
 import {
   ClientErrorRedirectionUrlParams,
   getClientErrorRedirectionUrl,
@@ -108,7 +109,6 @@ import {
 import { getRequestIDFromResponse } from "../utils/spid";
 import { toAppUser, ValidateSpidUser } from "../utils/user";
 import { SESSION_ID_LENGTH_BYTES, SESSION_TOKEN_LENGTH_BYTES } from "./session";
-import { AuthenticationController } from ".";
 
 // Custom error codes handled by the client to show a specific error page
 export const AGE_LIMIT_ERROR_CODE = 1001;
@@ -960,7 +960,8 @@ export const acs: (
     );
   };
 
-const isDifferentUserTryingToLogin = (
+// (temporarily) exported for SM pt. 4 rollout
+export const isDifferentUserTryingToLogin = (
   spidUserFiscalCode: FiscalCode,
   currentUserFiscalCodeOption: O.Option<string>,
 ): currentUserFiscalCodeOption is O.Some<string> =>
@@ -968,7 +969,8 @@ const isDifferentUserTryingToLogin = (
   currentUserFiscalCodeOption.value !== sha256(spidUserFiscalCode);
 
 // If not provided currentUser is valid
-const validateCurrentUser = (
+// (temporarily) exported for SM pt. 4 rollout
+export const validateCurrentUser = (
   additionalProps?: AdditionalLoginPropsT,
 ): E.Either<string, O.Option<Sha256HexString>> => {
   if (!additionalProps?.currentUser) {

@@ -9,11 +9,13 @@ import { DEFAULT_REQUEST_TIMEOUT_MS } from "../fetch";
 import { JwkPubKeyHashAlgorithmEnum } from "../../generated/lollipop-api/JwkPubKeyHashAlgorithm";
 import { aJwkPubKey } from "../../__mocks__/lollipop.mocks";
 
+const HOST = "127.0.0.1";
 const PORT = 9000;
+const BASE_URL = `http://${HOST}:${PORT}`;
 vi.mock("../../repositories/fn-app-api", () => ({
   FnAppAPIClient: (_, __, fetchApi) =>
     FnAppClient({
-      baseUrl: `http://localhost:${PORT}`,
+      baseUrl: BASE_URL,
       fetchApi,
     }),
 }));
@@ -21,7 +23,7 @@ vi.mock("../../repositories/fn-app-api", () => ({
 vi.mock("../../repositories/fast-login-api", () => ({
   getFnFastLoginAPIClient: (_, __, basePath, fetchApi) =>
     FastLoginClient({
-      baseUrl: `http://localhost:${PORT}`,
+      baseUrl: BASE_URL,
       basePath,
       fetchApi,
     }),
@@ -30,7 +32,7 @@ vi.mock("../../repositories/fast-login-api", () => ({
 vi.mock("../../repositories/lollipop-api", () => ({
   getLollipopApiClient: (_, __, basePath, fetchApi) =>
     LollipopClient({
-      baseUrl: `http://localhost:${PORT}`,
+      baseUrl: BASE_URL,
       basePath,
       fetchApi,
     }),
@@ -39,7 +41,7 @@ vi.mock("../../repositories/lollipop-api", () => ({
 import { initAPIClientsDependencies } from "../api-clients";
 
 describe("initAPIClientsDependencies", () => {
-  const server = new ServerMock({ host: "localhost", port: PORT }, undefined);
+  const server = new ServerMock({ host: HOST, port: PORT }, undefined);
   server.on({
     method: "GET",
     path: `/api/v1/profiles/${aFiscalCode}`,

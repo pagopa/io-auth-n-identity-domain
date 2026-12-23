@@ -1,100 +1,101 @@
 /* eslint-disable turbo/no-undeclared-env-vars */
+import { DefaultAzureCredential } from "@azure/identity";
+import { ServiceBusClient } from "@azure/service-bus";
+import { AuthSessionsTopicRepository } from "@pagopa/io-auth-n-identity-commons/repositories/auth-sessions-topic-repository";
+import { withSpid } from "@pagopa/io-spid-commons";
+import { ResponsePermanentRedirect } from "@pagopa/ts-commons/lib/responses";
+import { CIDR, FiscalCode } from "@pagopa/ts-commons/lib/strings";
+import { pick } from "@pagopa/ts-commons/lib/types";
+import { ValidUrl } from "@pagopa/ts-commons/lib/url";
 import * as appInsights from "applicationinsights";
-import passport from "passport";
+import * as bodyParser from "body-parser";
+import cookieparser from "cookie-parser";
 import express from "express";
+import * as E from "fp-ts/Either";
+import * as O from "fp-ts/Option";
+import * as TE from "fp-ts/TaskEither";
 import { ap } from "fp-ts/lib/Identity";
 import { pipe } from "fp-ts/lib/function";
 import helmet from "helmet";
-import * as bodyParser from "body-parser";
-import { withSpid } from "@pagopa/io-spid-commons";
-import * as TE from "fp-ts/TaskEither";
-import { ValidUrl } from "@pagopa/ts-commons/lib/url";
-import { ResponsePermanentRedirect } from "@pagopa/ts-commons/lib/responses";
-import * as E from "fp-ts/Either";
-import * as O from "fp-ts/Option";
-import { CIDR, FiscalCode } from "@pagopa/ts-commons/lib/strings";
-import { pick } from "@pagopa/ts-commons/lib/types";
-import cookieparser from "cookie-parser";
-import { ServiceBusClient } from "@azure/service-bus";
-import { DefaultAzureCredential } from "@azure/identity";
-import { AuthSessionsTopicRepository } from "@pagopa/io-auth-n-identity-commons/repositories/auth-sessions-topic-repository";
-import bearerSessionTokenStrategy from "./auth/session-token-strategy";
+import passport from "passport";
+import { bearerBPDTokenStrategy } from "./auth/bearer-BPD-token-strategy";
 import bearerFIMSTokenStrategy from "./auth/bearer-FIMS-token-strategy";
-import { RedisRepo, FnAppRepo, FnLollipopRepo } from "./repositories";
-import { attachTrackingData } from "./utils/appinsights";
-import { getRequiredENVVar } from "./utils/environment";
+import { bearerWalletTokenStrategy } from "./auth/bearer-wallet-token-strategy";
+import { bearerZendeskTokenStrategy } from "./auth/bearer-zendesk-token-strategy";
+import { localStrategy } from "./auth/local-strategy";
+import bearerSessionTokenStrategy from "./auth/session-token-strategy";
 import {
-  AuthenticationController,
-  SessionController,
-  FastLoginController,
-  HealthCheckController,
-  SpidLogsController,
-  SSOController,
-  ZendeskController,
-  BPDController,
-  PagoPAController,
-  OidcController,
-} from "./controllers";
-import {
-  applyErrorMiddleware,
-  checkIdpConfiguration,
-  toExpressHandler,
-  toExpressMiddleware,
-  setupMetadataRefresher,
-  AppWithRefresherTimer,
-} from "./utils/express";
-import { validateSpidUser, withUserFromRequest } from "./utils/user";
-import { AdditionalLoginProps, LoginTypeEnum } from "./types/fast-login";
-import { TimeTracer } from "./utils/timer";
-import { RedisClientMode, RedisClientSelectorType } from "./types/redis";
-import {
+  AppInsightsConfig,
   BPDConfig,
   FastLoginConfig,
   FimsConfig,
+  isDevEnv,
   LoginConfig,
   PagoPAConfig,
-  SpidConfig,
-  ZendeskConfig,
-  isDevEnv,
-  AppInsightsConfig,
-  ServiceBusConfig,
   PROXY_BASE_PATH,
+  ServiceBusConfig,
+  SpidConfig,
   toProxySSOBasePath,
+  ZendeskConfig,
 } from "./config";
-import { acsRequestMapper, getLoginTypeOnElegible } from "./utils/fast-login";
-import {
-  LollipopService,
-  PlatformInternalService,
-  RedisSessionStorageService,
-} from "./services";
-import {
-  lollipopLoginMiddleware,
-  lollipopReserveMiddleware,
-} from "./utils/lollipop";
-import { checkIP, withIPFromRequest } from "./utils/network";
-import { expressLollipopMiddleware } from "./utils/lollipop";
-import { bearerZendeskTokenStrategy } from "./auth/bearer-zendesk-token-strategy";
-import { bearerBPDTokenStrategy } from "./auth/bearer-BPD-token-strategy";
-import { initAPIClientsDependencies } from "./utils/api-clients";
-import {
-  ALLOWED_CIE_TEST_FISCAL_CODES,
-  getClientErrorRedirectionUrl,
-  getClientProfileRedirectionUrl,
-} from "./config/spid";
+import { isUserElegibleForFastLogin } from "./config/fast-login";
 import {
   isUserElegibleForIoLoginUrlScheme,
   LOGIN_AGE_LIMIT,
   standardTokenDurationSecs,
 } from "./config/login";
-import { initStorageDependencies } from "./utils/storages";
-import { omit } from "./utils/types";
-import { isUserElegibleForFastLogin } from "./config/fast-login";
-import { bearerWalletTokenStrategy } from "./auth/bearer-wallet-token-strategy";
-import { AcsDependencies } from "./controllers/authentication";
-import { localStrategy } from "./auth/local-strategy";
+import { loadOidcSessionRolloutConfig } from "./config/oidc-session-rollout";
+import {
+  ALLOWED_CIE_TEST_FISCAL_CODES,
+  getClientErrorRedirectionUrl,
+  getClientProfileRedirectionUrl,
+} from "./config/spid";
 import { isUserElegibleForValidationCookie } from "./config/validation-cookie";
+import {
+  AuthenticationController,
+  BPDController,
+  FastLoginController,
+  HealthCheckController,
+  OidcController,
+  PagoPAController,
+  SessionController,
+  SpidLogsController,
+  SSOController,
+  ZendeskController,
+} from "./controllers";
+import { AcsDependencies } from "./controllers/authentication";
+import { FnAppRepo, FnLollipopRepo, RedisRepo } from "./repositories";
+import {
+  LollipopService,
+  PlatformInternalService,
+  RedisSessionStorageService,
+} from "./services";
 import { CallbackDeps } from "./services/oidc";
+import { AdditionalLoginProps, LoginTypeEnum } from "./types/fast-login";
+import { RedisClientMode, RedisClientSelectorType } from "./types/redis";
+import { initAPIClientsDependencies } from "./utils/api-clients";
+import { attachTrackingData } from "./utils/appinsights";
+import { getRequiredENVVar } from "./utils/environment";
+import {
+  applyErrorMiddleware,
+  AppWithRefresherTimer,
+  checkIdpConfiguration,
+  setupMetadataRefresher,
+  toExpressHandler,
+  toExpressMiddleware,
+} from "./utils/express";
+import { acsRequestMapper, getLoginTypeOnElegible } from "./utils/fast-login";
+import {
+  expressLollipopMiddleware,
+  lollipopLoginMiddleware,
+  lollipopReserveMiddleware,
+} from "./utils/lollipop";
+import { checkIP, withIPFromRequest } from "./utils/network";
 import { getSpidIdpFriendlyName } from "./utils/spid";
+import { initStorageDependencies } from "./utils/storages";
+import { TimeTracer } from "./utils/timer";
+import { omit } from "./utils/types";
+import { validateSpidUser, withUserFromRequest } from "./utils/user";
 
 export interface IAppFactoryParameters {
   readonly appInsightsClient?: appInsights.TelemetryClient;
@@ -106,6 +107,8 @@ export const newApp: (
 ) => Promise<AppWithRefresherTimer & RedisRepo.RedisRepositoryDeps> = async ({
   appInsightsClient,
 }) => {
+  const oidcSessionRollout = loadOidcSessionRolloutConfig(process.env);
+
   // Create the Session Storage service
   const REDIS_CLIENT_SELECTOR = await RedisRepo.RedisClientSelector(
     !isDevEnv,
@@ -208,6 +211,7 @@ export const newApp: (
     {
       ...acsDependencies,
       oneIdAPIClient: APIClients.oneIdAPIClient,
+      oidcSessionRollout: oidcSessionRollout,
     },
     appInsightsClient,
   );

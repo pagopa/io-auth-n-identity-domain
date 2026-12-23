@@ -12,6 +12,7 @@
   - [How to run the application](#how-to-run-the-application)
     - [Dependencies](#dependencies)
     - [Installation steps](#installation-steps)
+    - [OIDC rollback allowlist](#oidc-rollback-allowlist)
     - [SPID user management](#spid-user-management)
     - [Generate SAML (SPID) certs (development)](#generate-saml-spid-certs-development)
 
@@ -71,6 +72,25 @@ A Linux/macOS environment is required at the moment.
 6. run `docker-compose up -d` again to restart the containers
 7. point your browser to [http://localhost:8081/login](http://localhost:8081/login?entityID=xx_testenv2&authLevel=SpidL2) to execute a test login
 
+
+### OIDC rollback allowlist
+
+`FF_SM_PT4_ROLLOUT` controls when the legacy OIDC callback uses the rollback
+wrapper:
+
+- `NONE` (default): call ACS directly for everyone.
+- `BETA`: use the wrapper only for verified fiscal codes in the comma-separated
+  `SM_PT4_ALLOWED_FISCAL_CODES` list. Startup fails unless the list contains at
+  least one valid fiscal code.
+- `ALL`: use the wrapper for everyone, even if the list is empty or unset.
+
+Replace any existing `true` or `false` values with one of these modes.
+
+On the legacy App Services, set `SM_PT4_ALLOWED_FISCAL_CODES`
+to a Key Vault reference to the same versionless `sm-internal-ff-allowed-fiscal-codes`
+secret used by Session Manager Internal OI:
+`@Microsoft.KeyVault(SecretUri=https://<vault-name>.vault.azure.net/secrets/sm-internal-ff-allowed-fiscal-codes)`.
+Do not copy the fiscal codes into application settings.
 
 ### SPID user management
 
