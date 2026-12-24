@@ -1,4 +1,5 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import { FastifyInstance } from "fastify";
@@ -48,6 +49,7 @@ const testLoginContract = defineRoute({
 type TestLoginHandlerDeps = {
   middlewares: readonly [typeof extractIpMiddleware];
   useCase: TestLoginUseCase;
+  logger: Logger;
 };
 
 export const mountTestLoginHandler = (
@@ -56,6 +58,7 @@ export const mountTestLoginHandler = (
 ): void => {
   mountFastifyRoute(server, {
     contract: testLoginContract,
+    logger: deps.logger,
     middlewares: deps.middlewares,
     inputMapper: (req, context) => ({
       lollipopHashAlgorithm: req.body.lollipop_hash_algo,

@@ -3,6 +3,7 @@ import {
   NonEmptyStringBrand,
   ProblemJson,
 } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import { FastifyInstance } from "fastify";
 
@@ -45,6 +46,7 @@ export const getSessionContract = defineRoute({
 type GetSessionHandlerDeps = {
   middlewares: readonly [AuthenticationMiddleware<"session">];
   useCase: ReturnType<typeof makeGetSessionUseCase>;
+  logger: Logger;
 };
 
 export const mountGetSessionHandler =
@@ -52,6 +54,7 @@ export const mountGetSessionHandler =
   (server: FastifyInstance): void => {
     mountFastifyRoute(server, {
       contract: getSessionContract,
+      logger: deps.logger,
       middlewares: deps.middlewares,
       inputMapper: (req, context) => ({
         sessionToken: context.sessionToken,

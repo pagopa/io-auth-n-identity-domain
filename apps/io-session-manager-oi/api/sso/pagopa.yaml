@@ -1,4 +1,3 @@
-openapi: 3.1.0
 info:
   description: PagoPA SSO endpoints exposed by io-session-manager-oi. Access is restricted to the configured source IP allowlist.
   title: PagoPA API for user authentication.
@@ -8,6 +7,7 @@ servers:
 tags:
   - name: sso
     description: PagoPA Single Sign-On endpoints.
+openapi: 3.0.3
 components:
   securitySchemes:
     bearerAuth:

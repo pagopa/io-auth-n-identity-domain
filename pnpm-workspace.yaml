@@ -16,16 +16,16 @@ catalog:
   '@fastify/otel': 0.21.0
   '@hey-api/openapi-ts': ^0.99.0
   '@mattrglobal/http-signatures': ^4.1.0
-  '@opentelemetry/api-logs': ^0.223.0
+  '@opentelemetry/api-logs': ^0.221.0
   '@pagopa/azure-storage-migration-kit': ^0.0.2
-  '@pagopa/azure-tracing': ^0.5.11
+  '@pagopa/azure-tracing': ^0.5.14
   '@pagopa/eslint-config': ^4.0.6
   '@pagopa/express-azure-functions': ^4.0.1
   '@pagopa/handler-kit': ^1.1.1
   '@pagopa/handler-kit-azure-func': ^2.0.8
-  '@pagopa/hexagonal-core': ^0.5.1
-  '@pagopa/hexagonal-fastify': ^0.3.0
-  '@pagopa/hexagonal-openapi': ^0.1.2
+  '@pagopa/hexagonal-core': ^0.8.0
+  '@pagopa/hexagonal-fastify': ^0.4.0
+  '@pagopa/hexagonal-openapi': ^0.1.6
   '@pagopa/io-app-email-templates': ^0.8.0
   '@pagopa/io-functions-commons': ^29.3.0
   '@pagopa/io-spid-commons': ^15.0.0
