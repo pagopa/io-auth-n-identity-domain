@@ -29,7 +29,7 @@ const legacyRoutePaths: Set<string> = new Set<string>([
 export const registerLegacySessionManagerRedirectForRollout = (
   server: FastifyInstance,
   sessionManagerInternalLegacyClient: Client,
-  isUserRedirectToLegacy: (fiscalCode: FiscalCode) => boolean,
+  isUserRemainingOnOI: (fiscalCode: FiscalCode) => boolean,
 ): void => {
   server.addHook("preHandler", async (request, reply) => {
     const routePath = legacyRoutePaths.has(
@@ -52,7 +52,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
     if (
       !fiscalCodeResult.success ||
-      !isUserRedirectToLegacy(fiscalCodeResult.data)
+      isUserRemainingOnOI(fiscalCodeResult.data)
     ) {
       return;
     }

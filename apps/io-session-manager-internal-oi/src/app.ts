@@ -507,7 +507,7 @@ export const createApp = async (
       sessionManagerInternalLegacyClient,
     );
 
-    const isUserEligibleForFeature = makeIsUserEligibleForFeature({
+    const isUserEligibleForNewSessionManagerRollout = makeIsUserEligibleForFeature({
       featureFlag: config.FF_SM_PT4_ROLLOUT,
       isUserBeta: (fiscalCode: FiscalCode) =>
         (
@@ -520,7 +520,7 @@ export const createApp = async (
       server,
       sessionManagerInternalLegacyClient,
       (fiscalCode: FiscalCode) =>
-        isUserEligibleForFeature({ user: fiscalCode }),
+        isUserEligibleForNewSessionManagerRollout({ user: fiscalCode }),
     );
     mountHealthChecks(server, packageInfo, adapters);
     mountRoutes({
