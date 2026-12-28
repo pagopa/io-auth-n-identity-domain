@@ -610,8 +610,8 @@ describe("makeHandleOidcCallbackUseCase", () => {
     expect(trackUnsampledEvent).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.callback.saml-verification.error",
       properties: {
+        env: AUXILIARY_DATA.oidcConfigurationEnv,
         eventData: JSON.stringify({
-          env: AUXILIARY_DATA.oidcConfigurationEnv,
           state: STATE,
           nonce: AUXILIARY_DATA.nonce,
           ipHash: toSha256(IP_ADDRESS),
@@ -648,8 +648,8 @@ describe("makeHandleOidcCallbackUseCase", () => {
     expect(trackUnsampledEvent).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.callback.saml-verification.error",
       properties: {
+        env: AUXILIARY_DATA.oidcConfigurationEnv,
         eventData: JSON.stringify({
-          env: AUXILIARY_DATA.oidcConfigurationEnv,
           state: STATE,
           nonce: AUXILIARY_DATA.nonce,
           ipHash: toSha256(IP_ADDRESS),
@@ -741,8 +741,8 @@ describe("makeHandleOidcCallbackUseCase", () => {
     expect(trackUnsampledEvent).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.callback.saml-assertion.error",
       properties: {
+        env: AUXILIARY_DATA.oidcConfigurationEnv,
         eventData: JSON.stringify({
-          env: AUXILIARY_DATA.oidcConfigurationEnv,
           state: STATE,
           nonce: AUXILIARY_DATA.nonce,
           ipHash: toSha256(IP_ADDRESS),
@@ -774,8 +774,8 @@ describe("makeHandleOidcCallbackUseCase", () => {
     expect(trackUnsampledEvent).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.callback.saml-assertion.error",
       properties: {
+        env: AUXILIARY_DATA.oidcConfigurationEnv,
         eventData: JSON.stringify({
-          env: AUXILIARY_DATA.oidcConfigurationEnv,
           state: STATE,
           nonce: AUXILIARY_DATA.nonce,
           ipHash: toSha256(IP_ADDRESS),

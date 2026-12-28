@@ -199,8 +199,8 @@ describe("makeReserveUseCase", () => {
     expect(trackUnsampledEventMock).toHaveBeenCalledExactlyOnceWith({
       name: "session-manager.oidc.reserve.discovery.error",
       properties: {
+        env: "PROD",
         eventData: JSON.stringify({
-          env: "PROD",
           failureReason: "discovery_failed",
         }),
         message: discoveryError.message,

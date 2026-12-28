@@ -75,8 +75,8 @@ export const makeReserveUseCase =
       deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.reserve.discovery.error",
         properties: {
+          env: inputData.oidcConfigurationEnv,
           eventData: JSON.stringify({
-            env: inputData.oidcConfigurationEnv,
             failureReason: "discovery_failed",
           }),
           message: authorizationEndpointResult.error.message,
@@ -120,8 +120,8 @@ export const makeReserveUseCase =
       deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.reserve.auxiliary-data.error",
         properties: {
+          env: inputData.oidcConfigurationEnv,
           eventData: JSON.stringify({
-            env: inputData.oidcConfigurationEnv,
             state,
             nonce,
             failureReason: "auxiliary_data_save_failed",
@@ -139,8 +139,8 @@ export const makeReserveUseCase =
     deps.logger.trackUnsampledEvent({
       name: "session-manager.oidc.reserve.success.info",
       properties: {
+        env: inputData.oidcConfigurationEnv,
         eventData: JSON.stringify({
-          env: inputData.oidcConfigurationEnv,
           clientId: clientId,
           state,
           nonce,

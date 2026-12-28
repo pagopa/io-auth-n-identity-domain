@@ -145,8 +145,8 @@ export const makeHandleOidcCallbackUseCase =
       deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.callback.code-exchange.error",
         properties: {
+          env: auxiliaryData.oidcConfigurationEnv,
           eventData: JSON.stringify({
-            env: auxiliaryData.oidcConfigurationEnv,
             state: callback.state,
             nonce: auxiliaryData.nonce,
             failureReason: "code_exchange_failed",
@@ -208,8 +208,8 @@ export const makeHandleOidcCallbackUseCase =
       deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.callback.saml-assertion.error",
         properties: {
+          env: auxiliaryData.oidcConfigurationEnv,
           eventData: JSON.stringify({
-            env: auxiliaryData.oidcConfigurationEnv,
             state: callback.state,
             nonce: auxiliaryData.nonce,
             ipHash: toSha256(ipAddress),
@@ -235,8 +235,8 @@ export const makeHandleOidcCallbackUseCase =
       deps.logger.trackUnsampledEvent({
         name: "session-manager.oidc.callback.saml-verification.error",
         properties: {
+          env: auxiliaryData.oidcConfigurationEnv,
           eventData: JSON.stringify({
-            env: auxiliaryData.oidcConfigurationEnv,
             state: callback.state,
             nonce: auxiliaryData.nonce,
             ipHash: toSha256(ipAddress),
@@ -339,8 +339,8 @@ export const makeHandleOidcCallbackUseCase =
     deps.logger.trackUnsampledEvent({
       name: "session-manager.oidc.callback.verified.info",
       properties: {
+        env: auxiliaryData.oidcConfigurationEnv,
         eventData: JSON.stringify({
-          env: auxiliaryData.oidcConfigurationEnv,
           state: callback.state,
           nonce: auxiliaryData.nonce,
           ipHash: toSha256(ipAddress),
