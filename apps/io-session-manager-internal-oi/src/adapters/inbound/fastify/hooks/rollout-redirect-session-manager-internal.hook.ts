@@ -1,7 +1,6 @@
 import { FiscalCode, FiscalCodeSchema } from "@pagopa/hexagonal-core";
 import type { FastifyInstance } from "fastify";
 
-import type { RolloutRedirectSessionManagerConfig } from "../../../../domain/value-objects/configs/index.js";
 import { BASE_PATH } from "../../base-path.js";
 import {
   deleteUserSession,
@@ -29,7 +28,7 @@ const legacyRoutePaths: Set<string> = new Set<string>([
 export const registerLegacySessionManagerRedirectForRollout = (
   server: FastifyInstance,
   sessionManagerInternalLegacyClient: Client,
-  isUserRemainingOnOI: (fiscalCode: FiscalCode) => boolean,
+  isUserEligibleForNewSessionManager: (fiscalCode: FiscalCode) => boolean,
 ): void => {
   server.addHook("preHandler", async (request, reply) => {
     const routePath = legacyRoutePaths.has(
@@ -52,7 +51,7 @@ export const registerLegacySessionManagerRedirectForRollout = (
 
     if (
       !fiscalCodeResult.success ||
-      isUserRemainingOnOI(fiscalCodeResult.data)
+      isUserEligibleForNewSessionManager(fiscalCodeResult.data)
     ) {
       return;
     }
