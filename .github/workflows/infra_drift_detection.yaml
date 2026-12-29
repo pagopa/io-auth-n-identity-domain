@@ -7,7 +7,7 @@ on:
 
 jobs:
   drift_detection:
-    uses: pagopa/dx/.github/workflows/infra_drift_detection.yml@main
+    uses: pagopa/dx/.github/workflows/infra_drift_detection.yml@a8001aacf80d35eeb421370dd24e88a6521cf239 # main
     name: Drift Detection
     secrets: inherit
     with:
