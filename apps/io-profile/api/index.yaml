@@ -228,6 +228,80 @@ paths:
             $ref: '#/definitions/ProblemJson'
         '429':
           description: Too many requests
+  /profiles/services/{service_id}/preferences:
+    get:
+      operationId: getServicePreferencesByHeader
+      summary: getServicePreferencesByHeader
+      description: Retrieve the User's preferences for a given Service Id
+      tags:
+        - restricted
+      parameters:
+        - $ref: '#/parameters/FiscalCodeHeader'
+        - $ref: '#/parameters/ServiceId'
+      responses:
+        '200':
+          description: The User's Service Preference
+          schema:
+            $ref: '#/definitions/ServicePreference'
+        '400':
+          description: Invalid request.
+          schema:
+            $ref: '#/definitions/ProblemJson'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Profile or Service not found
+          schema:
+            $ref: '#/definitions/ProblemJson'
+        '409':
+          description: >-
+            Conflict. Either the provided preference setting version is not
+            consistent with the current version stored in the Profile
+
+            or the Profile is not in the correct preference mode.
+          schema:
+            $ref: '#/definitions/ProblemJson'
+        '429':
+          description: Too many requests
+    post:
+      operationId: upsertServicePreferencesByHeader
+      summary: upsertServicePreferencesByHeader
+      description: Either insert or update User's preferences for a given Service Id
+      tags:
+        - restricted
+      parameters:
+        - $ref: '#/parameters/FiscalCodeHeader'
+        - $ref: '#/parameters/ServiceId'
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: '#/definitions/UpsertServicePreference'
+      responses:
+        '200':
+          description: User's Service Preference Upserted
+          schema:
+            $ref: '#/definitions/ServicePreference'
+        '400':
+          description: Invalid request.
+          schema:
+            $ref: '#/definitions/ProblemJson'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Profile or Service not found
+          schema:
+            $ref: '#/definitions/ProblemJson'
+        '409':
+          description: >-
+            Conflict. Either the provided preference setting version is not
+            consistent with the current version stored in the Profile
+
+            or the Profile is not in the correct preference mode.
+          schema:
+            $ref: '#/definitions/ProblemJson'
+        '429':
+          description: Too many requests
   /email-validation-process/{fiscal_code}:
     post:
       operationId: startEmailValidationProcess
@@ -393,6 +467,16 @@ securityDefinitions:
     in: header
     description: The API key obtained through the developer portal.
 parameters:
+  FiscalCodeHeader:
+    name: x-pagopa-user-id
+    in: header
+    type: string
+    maxLength: 16
+    minLength: 16
+    required: true
+    description: The fiscal code of the user, all upper case.
+    pattern: >-
+      [A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]
   FiscalCode:
     name: fiscal_code
     in: path
