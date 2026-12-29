@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines-per-function */
+import { HttpRequest, InvocationContext } from "@azure/functions";
 import * as O from "fp-ts/lib/Option";
 import * as TE from "fp-ts/lib/TaskEither";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,16 +30,22 @@ import {
   aServiceId,
   aServicePreference,
 } from "../__mocks__/mocks.service_preference";
-import * as subscriptionFeedHandler from "../update-subscriptions-feed-activity";
-import { GetUpsertServicePreferencesHandler } from "../upsert-service-preferences";
 import {
   DEFAULT_REDIS_SERVICE_CACHE_TTL,
   mockGet,
   mockRedisClientTask,
   mockSetEx,
 } from "../__mocks__/redis.mock";
+import * as subscriptionFeedHandler from "../update-subscriptions-feed-activity";
+import {
+  GetUpsertServicePreferencesHandler,
+  UpsertServicePreferences,
+  UpsertServicePreferencesByHeader,
+} from "../upsert-service-preferences";
+import { USER_ID_HEADER } from "../../utils/middleware";
 
-const makeContext = () => ({ ...context, extraOutputs: { set: vi.fn() } }) as unknown as any;
+const makeContext = () =>
+  ({ ...context, extraOutputs: { set: vi.fn() } }) as unknown as any;
 
 const eventsQueueOutputMock = {} as any;
 
@@ -119,6 +126,74 @@ const upsertServicePreferencesHandler = GetUpsertServicePreferencesHandler(
   mockRedisClientTask,
   DEFAULT_REDIS_SERVICE_CACHE_TTL,
 );
+
+describe("HttpTrigger fiscalCode parameter test", () => {
+  const findProfile = vi.fn(() => TE.of(O.none));
+  const dependencies = [
+    eventsQueueOutputMock,
+    undefined,
+    { findLastVersionByModelId: findProfile } as any,
+    serviceModelMock as any,
+    servicePreferenceModelMock as any,
+    mockActivationModel as any,
+    {} as any,
+    "SubFeedTableName" as NonEmptyString,
+    mockRedisClientTask,
+    DEFAULT_REDIS_SERVICE_CACHE_TTL,
+  ] as const;
+  const upsertByPath = UpsertServicePreferences(...dependencies);
+  const upsertByHeader = UpsertServicePreferencesByHeader(...dependencies);
+  const request = {
+    method: "POST",
+    url: `http://localhost/api/v1/profiles/services/${aServiceId}/preferences`,
+    params: { serviceId: aServiceId },
+    headers: { "content-type": "application/json" },
+    body: { string: JSON.stringify(aServicePreference) },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("reads the fiscal code from the path without a header", async () => {
+    const req = new HttpRequest({
+      ...request,
+      url: `http://localhost/api/v1/profiles/${aFiscalCode}/services/${aServiceId}/preferences`,
+      params: { fiscalcode: aFiscalCode, serviceId: aServiceId },
+    });
+
+    const response = await upsertByPath(req, new InvocationContext());
+
+    expect(findProfile).toHaveBeenCalledWith([aFiscalCode]);
+    expect(response).toMatchObject({ status: 404 });
+  });
+
+  it("reads the fiscal code from header", async () => {
+    const req = new HttpRequest({
+      ...request,
+      headers: { ...request.headers, [USER_ID_HEADER]: aFiscalCode },
+    });
+
+    const response = await upsertByHeader(req, new InvocationContext());
+
+    expect(findProfile).toHaveBeenCalledWith([aFiscalCode]);
+    expect(response).toMatchObject({ status: 404 });
+  });
+
+  it.each([undefined, { [USER_ID_HEADER]: "invalid" }])(
+    "returns 400 before profile lookup for headers %j",
+    async (headers) => {
+      const req = new HttpRequest({
+        ...request,
+        headers: { ...request.headers, ...headers },
+      });
+      const response = await upsertByHeader(req, new InvocationContext());
+
+      expect(response).toMatchObject({ status: 400 });
+      expect(findProfile).not.toHaveBeenCalled();
+    },
+  );
+});
 
 describe("UpsertServicePreferences", () => {
   beforeEach(() => {
