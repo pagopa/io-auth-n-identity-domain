@@ -66,7 +66,19 @@ const assertionBlobServiceFallback = BlobServiceClient.fromConnectionString(
 
 const assertionClient = externalClient<"ApiKeyAuth">({
   baseUrl: config.FIRST_LC_ASSERTION_CLIENT_BASE_URL,
-  fetchApi: fetch,
+  fetchApi: async (input, init) => {
+  const response = await fetch(input, init);
+
+  if (response.url.includes("/assertions/")) {
+    console.log("[Assertion HTTP Debug]", {
+      url: response.url,
+      status: response.status,
+      contentType: response.headers.get("content-type"),
+    });
+  }
+
+  return response;
+},
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
   withDefaults: (op) => (params) =>
     op({

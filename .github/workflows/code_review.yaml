@@ -228,6 +228,10 @@ jobs:
             bru run \
               io-lollipop \
               --env Development
+      - name: "Print io-lollipop container logs"
+        if: always()
+        run: >-
+          docker compose --env-file docker/.env.common logs --tail=200 io-lollipop
 
       - name: "E2E Tests"
         if: >-
