@@ -61,6 +61,7 @@ import {
 import { createTracker } from "../utils/tracking";
 import { makeServiceSubscribedEvent } from "../utils/emitted-events";
 import { getProfileOrErrorResponse } from "../utils/profiles";
+import { FiscalCodeHeaderMiddleware } from "../utils/middleware";
 import { getServiceOrErrorResponse } from "../utils/services";
 import { updateSubscriptionFeedTask } from "../utils/subscription-feed";
 
@@ -405,6 +406,19 @@ export function UpsertServicePreferences(
   const middlewares = [
     ContextMiddleware(),
     FiscalCodeMiddleware,
+    RequiredParamMiddleware("serviceId", ServiceId),
+    RequiredBodyPayloadMiddleware(UpsertServicePreference),
+  ] as const;
+  return wrapHandlerV4(middlewares, handler);
+}
+
+export function UpsertServicePreferencesByHeader(
+  ...dependencies: Parameters<typeof UpsertServicePreferences>
+) {
+  const handler = GetUpsertServicePreferencesHandler(...dependencies);
+  const middlewares = [
+    ContextMiddleware(),
+    FiscalCodeHeaderMiddleware,
     RequiredParamMiddleware("serviceId", ServiceId),
     RequiredBodyPayloadMiddleware(UpsertServicePreference),
   ] as const;
