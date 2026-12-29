@@ -166,6 +166,7 @@ jobs:
     needs: e2e_filter
     runs-on: ubuntu-latest
     if: >-
+      github.event_name == 'workflow_dispatch' ||
       needs.e2e_filter.outputs.io-lollipop == 'true' ||
       needs.e2e_filter.outputs.bruno-io-lollipop == 'true' ||
       needs.e2e_filter.outputs.io-session-manager == 'true'
@@ -217,6 +218,7 @@ jobs:
       # setup and teardown the database.
       - name: "io-lollipop integration Tests"
         if: >-
+          github.event_name == 'workflow_dispatch' ||
           needs.e2e_filter.outputs.io-lollipop == 'true' ||
           needs.e2e_filter.outputs.bruno-io-lollipop == 'true'
         run: >-
@@ -228,5 +230,7 @@ jobs:
               --env Development
 
       - name: "E2E Tests"
-        if: needs.e2e_filter.outputs.io-session-manager == 'true'
+        if: >-
+          github.event_name == 'workflow_dispatch' ||
+          needs.e2e_filter.outputs.io-session-manager == 'true'
         run: pnpm --filter e2e start
