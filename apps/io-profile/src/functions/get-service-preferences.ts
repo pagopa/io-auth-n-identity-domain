@@ -56,6 +56,7 @@ import {
   toUserServicePreferenceFromModel,
 } from "../utils/service-preferences";
 import { getProfileOrErrorResponse } from "../utils/profiles";
+import { FiscalCodeHeaderMiddleware } from "../utils/middleware";
 
 type IGetServicePreferencesHandlerResult =
   | IResponseSuccessJson<ServicePreference>
@@ -233,6 +234,17 @@ export function GetServicePreferences(
   const handler = GetServicePreferencesHandler(profileModel, serviceModel, servicePreferencesModel, activationModel, redisClientTask, serviceCacheTTL);
   const middlewares = [
     FiscalCodeMiddleware,
+    RequiredParamMiddleware("serviceId", ServiceId),
+  ] as const;
+  return wrapHandlerV4(middlewares, handler);
+}
+
+export function GetServicePreferencesByHeader(
+  ...dependencies: Parameters<typeof GetServicePreferences>
+) {
+  const handler = GetServicePreferencesHandler(...dependencies);
+  const middlewares = [
+    FiscalCodeHeaderMiddleware,
     RequiredParamMiddleware("serviceId", ServiceId),
   ] as const;
   return wrapHandlerV4(middlewares, handler);

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines-per-function */
+import { HttpRequest, InvocationContext } from "@azure/functions";
 import * as O from "fp-ts/lib/Option";
 import { none, some } from "fp-ts/lib/Option";
 import * as TE from "fp-ts/lib/TaskEither";
@@ -26,13 +27,18 @@ import {
   aServiceId,
   aServicePreferenceVersion,
 } from "../__mocks__/mocks.service_preference";
-import { GetServicePreferencesHandler } from "../get-service-preferences";
 import {
   DEFAULT_REDIS_SERVICE_CACHE_TTL,
   mockGet,
   mockRedisClientTask,
   mockSetEx,
 } from "../__mocks__/redis.mock";
+import {
+  GetServicePreferences,
+  GetServicePreferencesByHeader,
+  GetServicePreferencesHandler,
+} from "../get-service-preferences";
+import { USER_ID_HEADER } from "../../utils/middleware";
 
 const aRetrievedProfileInValidState = {
   ...aRetrievedProfileWithEmail,
@@ -53,6 +59,65 @@ const mockServiceFindLastVersionByModelId = vi.fn((_) =>
 const serviceModelMock = {
   findLastVersionByModelId: mockServiceFindLastVersionByModelId,
 };
+
+describe("HttpTrigger fiscalCode parameter test", () => {
+  const findProfile = vi.fn(() => TE.of(none));
+  const dependencies = [
+    { findLastVersionByModelId: findProfile } as any,
+    serviceModelMock as any,
+    {} as any,
+    {} as any,
+    mockRedisClientTask,
+    DEFAULT_REDIS_SERVICE_CACHE_TTL,
+  ] as const;
+  const getByPath = GetServicePreferences(...dependencies);
+  const getByHeader = GetServicePreferencesByHeader(...dependencies);
+  const request = {
+    method: "GET",
+    url: `http://localhost/api/v1/profiles/services/${aServiceId}/preferences`,
+    params: { serviceId: aServiceId },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("reads the fiscal code from the path without a header", async () => {
+    const req = new HttpRequest({
+      method: "GET",
+      url: `http://localhost/api/v1/profiles/${aFiscalCode}/services/${aServiceId}/preferences`,
+      params: { fiscalcode: aFiscalCode, serviceId: aServiceId },
+    });
+
+    const response = await getByPath(req, new InvocationContext());
+
+    expect(findProfile).toHaveBeenCalledWith([aFiscalCode]);
+    expect(response).toMatchObject({ status: 404 });
+  });
+
+  it("reads the fiscal code from header", async () => {
+    const req = new HttpRequest({
+      ...request,
+      headers: { [USER_ID_HEADER]: aFiscalCode },
+    });
+
+    const response = await getByHeader(req, new InvocationContext());
+
+    expect(findProfile).toHaveBeenCalledWith([aFiscalCode]);
+    expect(response).toMatchObject({ status: 404 });
+  });
+
+  it.each([undefined, { [USER_ID_HEADER]: "invalid" }])(
+    "returns 400 before profile lookup for headers %j",
+    async (headers) => {
+      const req = new HttpRequest({ ...request, headers });
+      const response = await getByHeader(req, new InvocationContext());
+
+      expect(response).toMatchObject({ status: 400 });
+      expect(findProfile).not.toHaveBeenCalled();
+    },
+  );
+});
 
 describe("GetServicePreferences", () => {
   beforeEach(() => {

@@ -62,7 +62,10 @@ import {
   ActivityName as GetProfileVersionsForRecoveryActivityName,
   getGetProfileVersionsForRecoveryActivityHandler,
 } from "./functions/get-profile-versions-for-recovery-activity";
-import { GetServicePreferences } from "./functions/get-service-preferences";
+import {
+  GetServicePreferences,
+  GetServicePreferencesByHeader,
+} from "./functions/get-service-preferences";
 import {
   GetServicesPreferencesActivityHandler,
   ActivityName as GetServicesPreferencesActivityName,
@@ -98,7 +101,10 @@ import {
   ActivityName as UpdateSubscriptionFeedActivityName,
   updateSubscriptionFeed,
 } from "./functions/update-subscriptions-feed-activity";
-import { UpsertServicePreferences } from "./functions/upsert-service-preferences";
+import {
+  UpsertServicePreferences,
+  UpsertServicePreferencesByHeader,
+} from "./functions/upsert-service-preferences";
 import { UpsertUserDataProcessing } from "./functions/upsert-user-data-processing";
 import {
   OrchestratorName as UpsertedProfileOrchestratorName,
@@ -398,6 +404,39 @@ app.http("GetProfileVersions", {
     optOutEmailSwitchDate: config.OPT_OUT_EMAIL_SWITCH_DATE,
     profileEmailReader,
   }),
+});
+
+app.http("GetServicePreferencesByHeader", {
+  methods: ["GET"],
+  authLevel: "function",
+  route: "v1/profiles/services/{serviceId}/preferences",
+  handler: GetServicePreferencesByHeader(
+    profileModel,
+    serviceModel,
+    servicePreferencesModel,
+    activationModel,
+    redisClientTask,
+    config.SERVICE_CACHE_TTL_SECONDS,
+  ),
+});
+
+app.http("UpsertServicePreferencesByHeader", {
+  methods: ["POST"],
+  authLevel: "function",
+  route: "v1/profiles/services/{serviceId}/preferences",
+  extraOutputs: [eventsQueueOutput],
+  handler: UpsertServicePreferencesByHeader(
+    eventsQueueOutput,
+    telemetryClient,
+    profileModel,
+    serviceModel,
+    servicePreferencesModel,
+    activationModel,
+    tableService,
+    config.SUBSCRIPTIONS_FEED_TABLE,
+    redisClientTask,
+    config.SERVICE_CACHE_TTL_SECONDS,
+  ),
 });
 
 app.http("GetServicePreferences", {
