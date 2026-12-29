@@ -76,8 +76,8 @@ catalogs:
       specifier: ^29.3.0
       version: 29.3.0
     '@pagopa/io-spid-commons':
-      specifier: ^15.0.0
-      version: 15.0.0
+      specifier: ^15.0.1
+      version: 15.0.1
     '@pagopa/logger':
       specifier: ^1.0.1
       version: 1.0.1
@@ -1023,7 +1023,7 @@ importers:
         version: 29.3.0(@azure/functions@4.7.0)(express@4.21.1)(fp-ts@2.16.9)(io-ts@2.2.22(fp-ts@2.16.9))
       '@pagopa/io-spid-commons':
         specifier: 'catalog:'
-        version: 15.0.0(fp-ts@2.16.9)(io-ts@2.2.22(fp-ts@2.16.9))(monocle-ts@2.3.13(fp-ts@2.16.9))(newtype-ts@0.3.5(fp-ts@2.16.9)(monocle-ts@2.3.13(fp-ts@2.16.9)))(redis@4.7.1)
+        version: 15.0.1(fp-ts@2.16.9)(io-ts@2.2.22(fp-ts@2.16.9))(monocle-ts@2.3.13(fp-ts@2.16.9))(newtype-ts@0.3.5(fp-ts@2.16.9)(monocle-ts@2.3.13(fp-ts@2.16.9)))(redis@4.7.1)
       '@pagopa/ts-commons':
         specifier: 'catalog:'
         version: 13.1.2(fp-ts@2.16.9)(io-ts@2.2.22(fp-ts@2.16.9))
@@ -4249,8 +4249,8 @@ packages:
       fp-ts: ^2.16.5
       io-ts: ^2.2.21
 
-  '@pagopa/io-spid-commons@15.0.0':
-    resolution: {integrity: sha512-/96yyzNaBezvdBgYxpGYB2mEiFNy5EVy1q9lukXQtUmqYwSiE36ijMdFcJMXrUfGNKum+t2gdnQSxs7ai7wupg==}
+  '@pagopa/io-spid-commons@15.0.1':
+    resolution: {integrity: sha512-SEldchwlYHwmB54e/XBietro39XuA+DGQnVN5hjK3hvY0koOf3+BelftVQsfNts4aeCmUCzQSIQ5NwGWkyWoGw==}
     hasBin: true
     peerDependencies:
       fp-ts: ^2.16.5
@@ -12527,7 +12527,7 @@ snapshots:
       - encoding
       - supports-color
 
-  '@pagopa/io-spid-commons@15.0.0(fp-ts@2.16.9)(io-ts@2.2.22(fp-ts@2.16.9))(monocle-ts@2.3.13(fp-ts@2.16.9))(newtype-ts@0.3.5(fp-ts@2.16.9)(monocle-ts@2.3.13(fp-ts@2.16.9)))(redis@4.7.1)':
+  '@pagopa/io-spid-commons@15.0.1(fp-ts@2.16.9)(io-ts@2.2.22(fp-ts@2.16.9))(monocle-ts@2.3.13(fp-ts@2.16.9))(newtype-ts@0.3.5(fp-ts@2.16.9)(monocle-ts@2.3.13(fp-ts@2.16.9)))(redis@4.7.1)':
     dependencies:
       '@pagopa/ts-commons': 13.1.2(fp-ts@2.16.9)(io-ts@2.2.22(fp-ts@2.16.9))
       '@xmldom/xmldom': 0.8.15
