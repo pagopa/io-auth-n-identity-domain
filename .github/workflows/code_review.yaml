@@ -215,8 +215,9 @@ jobs:
 
       # TODO: in order to replicate the test with Bruno collections on the other services,
       # it is necessary to integrate io-fixtures in the current project in order to
-      # setup and teardown the database.
-      
+      # setup and teardown the database.   
+
+            
       - name: "io-lollipop healthcheck debug"
         if: >-
           github.event_name == 'workflow_dispatch' ||
@@ -238,38 +239,6 @@ jobs:
             sleep 5
           done
 
-          echo "=== Check /info endpoint ==="
-          docker compose --env-file docker/.env.common exec -T io-lollipop \
-            curl -sS -i http://localhost:7071/info
-
-          echo "=== Container health status ==="
-          docker inspect io-mock-io-lollipop-1 \
-            --format '{{json .State.Health}}'
-
-          echo "=== Traefik routing ==="
-          curl --path-as-is -sS -i \
-            http://localhost//lollipop/api/v1/assertions/test
-            
-      - name: "Debug Traefik routing"
-        if: always()
-        run: |
-          
-          echo "=== Docker containers ==="
-          docker compose --env-file docker/.env.common ps
-
-          echo "=== Double slash ==="
-          curl --path-as-is -sS -i \
-            http://localhost//lollipop/api/v1/assertions/test
-
-
-          echo "=== Single slash ==="
-          curl -sS -i --max-time 10 \
-            http://localhost/lollipop/api/v1/assertions/test
-
-          echo "=== Direct Function test ==="
-          curl -sS -i --max-time 10 \
-            http://localhost:7071/api/v1/assertions/test
-
       - name: "io-lollipop integration Tests"
         if: >-
           github.event_name == 'workflow_dispatch' ||
@@ -287,3 +256,18 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           needs.e2e_filter.outputs.io-session-manager == 'true'
         run: pnpm --filter e2e start
+
+      - name: "Debug io-profile failure"
+        if: always()
+        run: |
+          echo "=== Container status ==="
+          docker compose --env-file docker/.env.common ps -a
+
+          echo "=== io-profile logs ==="
+          docker logs io-mock-io-profile-1 2>&1 || true
+
+          echo "=== io-profile exit status ==="
+          docker inspect io-mock-io-profile-1 \
+          --format='ExitCode={{.State.ExitCode}} Error={{.State.Error}} OOMKilled={{.State.OOMKilled}}'
+
+

@@ -57,7 +57,7 @@ const main = async () => {
     { status: 200 },
     {
       interval: 500,
-      timeout: 300000,
+      timeout: 30000,
     },
   );
 
