@@ -270,10 +270,17 @@ jobs:
           curl -sS -i --max-time 10 \
             http://localhost:7071/api/v1/assertions/test
 
-      - name: "Print Docker container logs"
-        if: always()
-        run: |
-          docker compose --env-file docker/.env.common logs --tail=500 io-lollipop traefik
+      - name: "io-lollipop integration Tests"
+        if: >-
+          github.event_name == 'workflow_dispatch' ||
+          needs.e2e_filter.outputs.io-lollipop == 'true' ||
+          needs.e2e_filter.outputs.bruno-io-lollipop == 'true'
+        run: >-
+          pnpm test:integrations:io-lollipop &&
+          pnpm --filter io-auth-n-identity-bruno-collections exec \
+            bru run \
+              io-lollipop \
+              --env Development
 
       - name: "E2E Tests"
         if: >-
