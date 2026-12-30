@@ -228,10 +228,24 @@ jobs:
             bru run \
               io-lollipop \
               --env Development
-      - name: "Print io-lollipop container logs"
+      - name: "Debug Traefik routing"
         if: always()
-        run: >-
-          docker compose --env-file docker/.env.common logs --tail=200 io-lollipop
+        run: |
+          echo "=== Docker containers ==="
+          docker compose --env-file docker/.env.common ps
+
+          echo "=== Traefik routing test ==="
+          curl -sS -i --max-time 10 \
+            http://localhost//lollipop/api/v1/assertions/test
+
+          echo "=== Direct Function test ==="
+          curl -sS -i --max-time 10 \
+            http://localhost:7071/api/v1/assertions/test
+
+      - name: "Print Docker container logs"
+        if: always()
+        run: |
+          docker compose --env-file docker/.env.common logs --tail=500 io-lollipop traefik
 
       - name: "E2E Tests"
         if: >-
