@@ -57,6 +57,8 @@ import { makeTechnicalUnlockUserSessionUseCase } from "./application/use-cases/t
 import type { Config } from "./domain/value-objects/configs/index.js";
 import { createClient } from "./generated/io-session-manager-internal/client/client.gen.js";
 import { Client } from "./generated/io-session-manager-internal/client/index.js";
+import { makeIsUserEligibleForFeature } from "@pagopa/io-auth-n-identity-domain";
+import { FiscalCode } from "@pagopa/hexagonal-core";
 
 const CLEANUP_TIMEOUT_MS = 2_000;
 
@@ -505,10 +507,20 @@ export const createApp = async (
       sessionManagerInternalLegacyClient,
     );
 
+    const isUserEligibleForNewSessionManagerRollout = makeIsUserEligibleForFeature({
+      featureFlag: config.FF_SM_PT4_ROLLOUT,
+      isUserBeta: (fiscalCode: FiscalCode) =>
+        (
+          config.IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES ??
+          new Set<FiscalCode>()
+        ).has(fiscalCode),
+    });
+
     registerLegacySessionManagerRedirectForRollout(
       server,
-      config,
       sessionManagerInternalLegacyClient,
+      (fiscalCode: FiscalCode) =>
+        isUserEligibleForNewSessionManagerRollout({ user: fiscalCode }),
     );
     mountHealthChecks(server, packageInfo, adapters);
     mountRoutes({

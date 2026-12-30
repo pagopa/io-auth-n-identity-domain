@@ -10,6 +10,7 @@ import {
   SessionCosmosAdapter,
   SessionIdSchema,
 } from "@pagopa/io-auth-n-identity-session";
+import { FeatureFlagEnum } from "@pagopa/io-auth-n-identity-domain";
 import type { PackageInfo } from "@pagopa/io-package-info";
 import type { FastifyInstance } from "fastify";
 import {
@@ -50,6 +51,7 @@ const config = ConfigSchema.parse({
   PLATFORM_PROXY_API_BASE_PATH: "/api/platform-internal/v1",
   IO_SESSION_MANAGER_INTERNAL_LEGACY_API_BASE_URL: "http://legacy-session-manager:7071",
   IO_SESSION_MANAGER_INTERNAL_LEGACY_API_KEY: "local-functions-key",
+  FF_SM_PT4_ROLLOUT: FeatureFlagEnum.ALL,
   IO_SESSION_MANAGER_INTERNAL_OI_FF_ALLOWED_FISCAL_CODES:
     "ISPXNB32R82Y766D",
   AUTH_SESSIONS_TOPIC_NAME: "auth-sessions",
@@ -78,7 +80,8 @@ const packageInfo: PackageInfo = {
 };
 
 const logger = { trackEvent: vi.fn() } as unknown as Logger;
-const createTestApp = () => createApp(config, packageInfo, logger);
+const createTestApp = (appConfig: typeof config = config) =>
+  createApp(appConfig, packageInfo, logger);
 const authorizationHeaders = { "x-functions-key": "primary-test-key" };
 const rolloutActivationUrl = `/api/auth/v2/lollipop/${fiscalCode}/activation`;
 const softDeleteUrl = `/api/auth/v2/sessions/${fiscalCode}/soft-delete`;
@@ -398,7 +401,10 @@ describe("createApp", () => {
         _etag: "etag",
       }),
     );
-    const { server } = await createTestApp();
+    const { server } = await createTestApp({
+      ...config,
+      FF_SM_PT4_ROLLOUT: FeatureFlagEnum.BETA,
+    });
     try {
       const response = await server.inject({
         method: "GET",
@@ -414,7 +420,10 @@ describe("createApp", () => {
   });
 
   it("returns active false when there is no session", async () => {
-    const { server } = await createTestApp();
+    const { server } = await createTestApp({
+      ...config,
+      FF_SM_PT4_ROLLOUT: FeatureFlagEnum.BETA,
+    });
     try {
       const response = await server.inject({
         method: "GET",
@@ -448,7 +457,10 @@ describe("createApp", () => {
     vi.mocked(
       LockedProfilesDataTableAdapter.prototype.isLocked,
     ).mockResolvedValue(ok(true));
-    const { server } = await createTestApp();
+    const { server } = await createTestApp({
+      ...config,
+      FF_SM_PT4_ROLLOUT: FeatureFlagEnum.BETA,
+    });
     try {
       const response = await server.inject({
         method: "GET",
@@ -524,7 +536,10 @@ describe("createApp", () => {
         }),
       );
       vi.stubGlobal("fetch", fetchMock);
-      const { server } = await createTestApp();
+      const { server } = await createTestApp({
+        ...config,
+        FF_SM_PT4_ROLLOUT: FeatureFlagEnum.BETA,
+      });
       try {
         const response = await server.inject({
           method,
@@ -553,6 +568,21 @@ describe("createApp", () => {
   );
 
   it("serves whitelisted fiscal codes from the new service", async () => {
+    vi.mocked(
+      SessionCosmosAdapter.prototype.findActiveSession,
+    ).mockResolvedValue(
+      ok({
+        fiscalCode,
+        loginType: "LV",
+        sessionId: SessionIdSchema.parse("test-session-id"),
+        createdAt: new Date("2025-01-01T00:00:00.000Z"),
+        expirationDate: new Date(Date.now() + 60_000),
+        _rid: "rid",
+        _ts: 1,
+        _self: "self",
+        _etag: "etag",
+      }),
+    );
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({ active: false }), {
         status: 200,
@@ -560,7 +590,10 @@ describe("createApp", () => {
       }),
     );
     vi.stubGlobal("fetch", fetchMock);
-    const { server } = await createTestApp();
+    const { server } = await createTestApp({
+      ...config,
+      FF_SM_PT4_ROLLOUT: FeatureFlagEnum.BETA,
+    });
     try {
       const response = await server.inject({
         method: "GET",
@@ -569,8 +602,8 @@ describe("createApp", () => {
       });
 
       expect(response.statusCode).toBe(200);
-      expect(response.json()).toEqual({ active: false });
-      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(response.json()).toEqual({ active: true });
+      expect(fetchMock).not.toHaveBeenCalled();
     } finally {
       await server.close();
     }
@@ -581,7 +614,10 @@ describe("createApp", () => {
       .fn()
       .mockRejectedValue(Object.assign(new Error("timeout"), { name: "TimeoutError" }));
     vi.stubGlobal("fetch", fetchMock);
-    const { server } = await createTestApp();
+    const { server } = await createTestApp({
+      ...config,
+      FF_SM_PT4_ROLLOUT: FeatureFlagEnum.BETA,
+    });
     try {
       const response = await server.inject({
         method: "GET",
