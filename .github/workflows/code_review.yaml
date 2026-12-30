@@ -231,6 +231,10 @@ jobs:
       - name: "Debug Traefik routing"
         if: always()
         run: |
+          echo "=== Double slash ==="
+          curl --path-as-is -sS -i \
+            http://localhost//lollipop/api/v1/assertions/test
+
           echo "=== Docker containers ==="
           docker compose --env-file docker/.env.common ps
 
