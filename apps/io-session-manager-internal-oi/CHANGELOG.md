@@ -1,5 +1,18 @@
 # io-session-manager-internal-oi
 
+## 0.11.0
+
+### Minor Changes
+
+- 0726d64: Implement feature flag to redirect flow to sm-int legacy
+
+### Patch Changes
+
+- Updated dependencies [0726d64]
+  - @pagopa/io-auth-n-identity-domain@0.10.2
+  - @pagopa/io-auth-n-identity-session@0.13.6
+  - @pagopa/io-session-manager-core@0.6.4
+
 ## 0.10.0
 
 ### Minor Changes

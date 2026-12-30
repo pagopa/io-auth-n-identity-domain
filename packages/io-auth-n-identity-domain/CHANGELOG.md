@@ -1,5 +1,11 @@
 # @pagopa/io-auth-n-identity-domain
 
+## 0.10.2
+
+### Patch Changes
+
+- 0726d64: Implement feature flag to redirect flow to sm-int legacy
+
 ## 0.10.1
 
 ### Patch Changes
