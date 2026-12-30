@@ -1,5 +1,11 @@
 # io-session-manager
 
+## 1.34.1
+
+### Patch Changes
+
+- 52a69a4: Align xmldom dependency resolution to @xmldom/xmldom 0.8.15.
+
 ## 1.34.0
 
 ### Minor Changes
