@@ -556,6 +556,9 @@ importers:
       '@azure/storage-blob':
         specifier: 'catalog:'
         version: 12.29.1
+      '@azure/storage-queue':
+        specifier: 'catalog:'
+        version: 12.25.0
       '@mattrglobal/http-signatures':
         specifier: 'catalog:'
         version: 4.1.1

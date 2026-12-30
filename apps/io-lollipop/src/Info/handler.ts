@@ -18,6 +18,7 @@ import {
 } from "../utils/package";
 import { envConfig, IConfig } from "../utils/config";
 import { ApplicationInfo } from "../generated/definitions/internal/ApplicationInfo";
+import { makeLollipopStorageHealthCheck } from "./storageHealthCheck";
 
 type InfoHandler = () => Promise<
   IResponseSuccessJson<ApplicationInfo> | IResponseErrorInternal
@@ -49,8 +50,9 @@ export const Info = () => {
       (c) =>
         healthcheck.checkAzureCosmosDbHealth(c.COSMOSDB_URI, c.COSMOSDB_KEY),
       (c) =>
-        healthcheck.checkAzureStorageHealth(
+        makeLollipopStorageHealthCheck(
           c.LOLLIPOP_ASSERTION_STORAGE_CONNECTION_STRING,
+          c.SESSION_STORAGE_CONNECTION_STRING,
         ),
     ]),
   );

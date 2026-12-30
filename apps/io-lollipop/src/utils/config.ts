@@ -90,6 +90,7 @@ export const IConfig = t.intersection([
       NonEmptyString,
       "assertions" as NonEmptyString,
     ),
+    SESSION_STORAGE_CONNECTION_STRING: NonEmptyString,
 
     isProduction: t.boolean,
   }),
