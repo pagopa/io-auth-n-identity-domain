@@ -1,4 +1,5 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import { FastifyInstance } from "fastify";
@@ -50,6 +51,7 @@ export type SsoPagopaUserHandlerDeps = {
   allowedIpSourceRange: ReadonlyArray<string>;
   middlewares: readonly [AuthenticationMiddleware<"pagopa">];
   useCase: GetUserForPagopaUseCase;
+  logger: Logger;
 };
 
 export const mountSsoPagopaUserHandler = (
@@ -61,6 +63,7 @@ export const mountSsoPagopaUserHandler = (
     scope.addHook("preHandler", createCheckIpHook(deps.allowedIpSourceRange));
     mountFastifyRoute(scope, {
       contract: ssoPagopaUserContract,
+      logger: deps.logger,
       middlewares: deps.middlewares,
       inputMapper: (_, context) => ({
         session: context.session,

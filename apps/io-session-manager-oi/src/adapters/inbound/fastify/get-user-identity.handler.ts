@@ -3,6 +3,7 @@ import {
   NonEmptyStringBrand,
   ProblemJson,
 } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import { FastifyInstance } from "fastify";
@@ -47,6 +48,7 @@ const getUserIdentityContract = defineRoute({
 type GetUserIdentityHandlerDeps = {
   middlewares: readonly [AuthenticationMiddleware<"session">];
   useCase: ReturnType<typeof makeGetUserIdentityUseCase>;
+  logger: Logger;
 };
 
 export const mountGetUserIdentityHandler =
@@ -54,6 +56,7 @@ export const mountGetUserIdentityHandler =
   (server: FastifyInstance): void => {
     mountFastifyRoute(server, {
       contract: getUserIdentityContract,
+      logger: deps.logger,
       middlewares: deps.middlewares,
       inputMapper: (_, context) => ({ session: context.session }),
       outputMapper: (identity) => ({

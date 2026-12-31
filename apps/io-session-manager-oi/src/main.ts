@@ -2,14 +2,13 @@ import "dotenv/config";
 
 import { fileURLToPath } from "node:url";
 
-import type { NonEmptyString } from "@pagopa/hexagonal-core";
+import { makeDefaultApplicationInsightsLogger } from "@pagopa/hexagonal-core/adapters/logger/application-insights-otel";
 import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { createPackageInfoAdapter } from "@pagopa/io-package-info";
 
 import { createConfigLoader } from "./adapters/outbound/config-loader.js";
 import { createApp } from "./app.js";
 import { ConfigSchema } from "./domain/value-objects/configs/index.js";
-import { getLogger } from "./telemetry-client.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -42,10 +41,12 @@ const bootstrap = () => {
     });
   }
 
-  const logger = getLogger(
-    packageInfoResult.value.name as NonEmptyString,
-    packageInfoResult.value.version as NonEmptyString,
-  );
+  const logger = makeDefaultApplicationInsightsLogger({
+    serviceName: packageInfoResult.value.name,
+  }).with({
+    service: packageInfoResult.value.name,
+    version: packageInfoResult.value.version,
+  });
 
   return { config, packageInfo: packageInfoResult.value, logger };
 };
@@ -102,6 +103,11 @@ const registerLifecycle = (
           logger.error(`Failed to close application: ${message}`);
           process.exitCode = 1;
         } finally {
+          try {
+            await logger.flush();
+          } catch (error) {
+            console.error("Failed to flush telemetry:", error);
+          }
           clearTimeout(timeout);
           process.exit(process.exitCode ?? 0);
         }

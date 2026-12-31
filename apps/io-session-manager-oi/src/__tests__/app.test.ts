@@ -136,6 +136,7 @@ const logger: Logger = {
   flush: vi.fn().mockResolvedValue(undefined),
   info: vi.fn(),
   trackEvent: vi.fn(),
+  trackUnsampledEvent: vi.fn(),
   trackException: vi.fn(),
   warn: vi.fn(),
   with: vi.fn(),
@@ -201,6 +202,7 @@ describe("createApp resource ownership", () => {
       expect(mocks.mountGenerateNonce).toHaveBeenCalledExactlyOnceWith(
         server,
         expect.any(Function),
+        logger,
       );
       expect(
         NODE_ENV === "production" ? mocks.managedRedis : mocks.redis,

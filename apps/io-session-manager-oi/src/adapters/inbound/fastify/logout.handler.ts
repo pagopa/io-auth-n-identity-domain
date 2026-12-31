@@ -1,4 +1,5 @@
 import { defineRoute, ProblemJson } from "@pagopa/hexagonal-core";
+import type { Logger } from "@pagopa/hexagonal-core/domain/ports";
 import { mountFastifyRoute } from "@pagopa/hexagonal-fastify";
 import type { AnyRouteContract } from "@pagopa/hexagonal-openapi";
 import type { FastifyInstance } from "fastify";
@@ -40,6 +41,7 @@ const logoutContract = defineRoute({
 type LogoutHandlerDeps = {
   middlewares: readonly [AuthenticationMiddleware<"session">];
   useCase: LogoutUseCase;
+  logger: Logger;
 };
 
 export const mountLogoutHandler =
@@ -47,6 +49,7 @@ export const mountLogoutHandler =
   (server: FastifyInstance): void => {
     mountFastifyRoute(server, {
       contract: logoutContract,
+      logger: deps.logger,
       middlewares: deps.middlewares,
       inputMapper: (_, context) => ({
         session: context.session,
