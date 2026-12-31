@@ -218,7 +218,7 @@ jobs:
       # setup and teardown the database.   
 
             
-      - name: "io-lollipop healthcheck debug"
+      - name: "waiting for io-lollipop to start"
         if: >-
           github.event_name == 'workflow_dispatch' ||
           needs.e2e_filter.outputs.io-lollipop == 'true' ||
