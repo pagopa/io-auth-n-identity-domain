@@ -196,6 +196,33 @@ export const makeHandleOidcCallbackUseCase =
       });
     }
 
+  if (
+    !isSpidLevelGreaterOrEqual(idTokenClaims.acr, auxiliaryData.minAuthLevel)
+  ) {
+
+    const errorMessage =  `Insufficient SPID level: required ${auxiliaryData.minAuthLevel}, received ${idTokenClaims.acr.replace("https://www.spid.gov.it/", "")}`
+    deps.logger.trackUnsampledEvent({
+        name: "session-manager.oidc.callback.saml-verification.error",
+        properties: {
+          env: auxiliaryData.oidcConfigurationEnv,
+          eventData: JSON.stringify({
+            state: callback.state,
+            nonce: auxiliaryData.nonce,
+            ipHash: toSha256(ipAddress),
+            idpEntityId: idTokenClaims.idpEntityId,
+            acr: idTokenClaims.acr,
+            failureReason: "saml_verification_failed",
+          }),
+          message: errorMessage,
+        },
+      });
+    return err(
+      new ValidationError(
+        errorMessage,
+      ),
+    );
+  }
+
     /********************************/
     /* Identity assertion retrieval */
     /********************************/
@@ -408,15 +435,7 @@ const validateIdentityAssertion = (
     );
   }
 
-  if (
-    !isSpidLevelGreaterOrEqual(idTokenClaims.acr, auxiliaryData.minAuthLevel)
-  ) {
-    return err(
-      new ValidationError(
-        `Insufficient SPID level: required ${auxiliaryData.minAuthLevel}, received ${idTokenClaims.acr.replace("https://www.spid.gov.it/", "")}`,
-      ),
-    );
-  }
+
 
   return ok(true);
 };
