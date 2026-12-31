@@ -579,10 +579,7 @@ describe("makeHandleOidcCallbackUseCase", () => {
             `Insufficient SPID level: required ${minAuthLevel}, received ${receivedLevel}`,
           ),
         );
-        expect(getAssertionMock).toHaveBeenCalledExactlyOnceWith(
-          AUXILIARY_DATA.oidcConfigurationEnv,
-          ACCESS_TOKEN,
-        );
+        expect(getAssertionMock).not.toHaveBeenCalled();
         expect(validateProfileLocksUseCase).not.toHaveBeenCalled();
         expect(activateUserSessionUseCase).not.toHaveBeenCalled();
       }
