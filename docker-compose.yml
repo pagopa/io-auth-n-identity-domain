@@ -219,7 +219,7 @@ services:
     env_file:
       - ./docker/generated/.env.io-profile
     environment:
-      AzureWebJobsSecretStorageType: files
+      AzureFunctionsWebHost__hostid: io-profile-local
     ports:
       - ${FUNCTION_PROFILE_PORT}:7071
     networks:
