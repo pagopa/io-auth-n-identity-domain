@@ -218,6 +218,8 @@ services:
         cosmosdb: service:cosmosdb
     env_file:
       - ./docker/generated/.env.io-profile
+    environment:
+      AzureWebJobsSecretStorageType: files
     ports:
       - ${FUNCTION_PROFILE_PORT}:7071
     networks:
