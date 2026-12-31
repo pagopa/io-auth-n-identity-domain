@@ -269,5 +269,18 @@ jobs:
           echo "=== io-profile exit status ==="
           docker inspect io-mock-io-profile-1 \
           --format='ExitCode={{.State.ExitCode}} Error={{.State.Error}} OOMKilled={{.State.OOMKilled}}'
+      - name: Compare Azure Functions secret storage
+        if: always()
+        run: |
+          echo "=== IO PUBLIC ==="
+          docker logs io-mock-io-public-1 2>&1 |
+            grep -E "azure-webjobs-secrets|host.json|BlobStorageSecretsRepository|ContainerNotFound" |
+            tail -80 || true
+
+          echo "=== IO PROFILE ==="
+          docker logs io-mock-io-profile-1 2>&1 |
+            grep -E "azure-webjobs-secrets|host.json|BlobStorageSecretsRepository|ContainerNotFound" |
+            tail -80 || true
+
 
 
